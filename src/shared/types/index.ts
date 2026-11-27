@@ -1,0 +1,2 @@
+// Generic shared types.
+export {}

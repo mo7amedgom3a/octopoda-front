@@ -1,0 +1,4 @@
+dist
+pnpm-lock.yaml
+src/app/routeTree.gen.ts
+src/shared/api/generated
