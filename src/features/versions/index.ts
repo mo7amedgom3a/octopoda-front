@@ -1,5 +1,6 @@
 // Versions — public API of this feature. Other code imports only from here.
 export { VersionsScreen, type VersionsSearch } from './components/VersionsScreen'
+export { TerraformScreen } from './components/TerraformScreen'
 export {
   describeDiff,
   diffKinds,

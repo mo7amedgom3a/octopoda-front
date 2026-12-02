@@ -1,6 +1,6 @@
 import Editor from '@monaco-editor/react'
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ChevronRight, FileCode2, Folder, FolderOpen } from 'lucide-react'
+import { AlertTriangle, ChevronRight, FileCode2, Folder, FolderOpen, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { ErrorState } from '@/components/feedback'
@@ -13,32 +13,36 @@ import { registerHcl } from '../monaco/hcl'
 import { ExportButton } from './ExportButton'
 
 /**
- * M-FE-11 preview: the deterministic Terraform module rendered read-only in Monaco, with a file
- * tree that also shows folders when the module nests files (`modules/network/main.tf`).
+ * The read-only Terraform module: file tree (folders included), file tabs and Monaco.
+ * Reused by the Versions preview dialog and the studio's Terraform tab.
  */
-export function TerraformPreview({
+export function TerraformModuleView({
   architectureId,
   versionId,
-  label,
-  open,
-  onOpenChange,
+  open = true,
+  className = '',
 }: {
   architectureId: string
   versionId: string
-  label: string
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  open?: boolean
+  className?: string
 }) {
   const query = useQuery({ ...terraformModuleQuery(architectureId, versionId), enabled: open })
   const [selected, setSelected] = useState<string | null>(null)
+  const [openTabs, setOpenTabs] = useState<string[]>([])
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
 
   const files = useMemo(() => query.data?.files ?? [], [query.data])
   const tree = useMemo(() => buildFileTree(files), [files])
-  const currentPath =
-    selected && files.some((file) => file.path === selected) ? selected : defaultFile(tree)
+  const fallback = defaultFile(tree)
+  const currentPath = selected && files.some((file) => file.path === selected) ? selected : fallback
   const current = files.find((file) => file.path === currentPath) ?? null
+  // A version switch can leave stale tabs; show only paths the new module still has, and always
+  // keep the selected file visible.
+  const tabs = [...new Set([...openTabs, ...(currentPath ? [currentPath] : [])])].filter((path) =>
+    files.some((file) => file.path === path),
+  )
 
   useEffect(() => {
     const observer = new MutationObserver(() => {
@@ -63,6 +67,155 @@ export function TerraformPreview({
     })
   }
 
+  function selectFile(path: string) {
+    setSelected(path)
+    setOpenTabs((previous) => (previous.includes(path) ? previous : [...previous, path]))
+  }
+
+  function closeTab(path: string) {
+    const next = openTabs.filter((item) => item !== path)
+    setOpenTabs(next)
+    if (path === currentPath) setSelected(next.at(-1) ?? fallback)
+  }
+
+  if (query.isPending) {
+    return (
+      <p className={`text-ink-3 flex items-center justify-center text-sm ${className}`}>
+        Rendering module…
+      </p>
+    )
+  }
+  if (query.isError) {
+    return (
+      <div className={`flex items-center justify-center ${className}`}>
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      </div>
+    )
+  }
+
+  return (
+    <div className={`flex min-h-0 flex-col gap-3 ${className}`}>
+      <div className="grid min-h-0 flex-1 grid-cols-[230px_minmax(0,1fr)] gap-3">
+        <div
+          data-testid="terraform-file-tree"
+          className="border-border bg-sunken/40 min-h-0 overflow-auto rounded-md border p-1.5"
+          role="tree"
+          aria-label="Terraform files"
+        >
+          {tree.map((node) => (
+            <TreeNode
+              key={node.path}
+              node={node}
+              depth={0}
+              selected={currentPath}
+              collapsed={collapsed}
+              onSelect={selectFile}
+              onToggle={toggle}
+            />
+          ))}
+        </div>
+        <div className="border-border flex min-h-0 flex-col overflow-hidden rounded-md border">
+          <div
+            data-testid="terraform-tabs"
+            className="bg-surface flex h-9 shrink-0 items-center gap-0.5 overflow-x-auto border-b px-1"
+            role="tablist"
+            aria-label="Open Terraform files"
+          >
+            {tabs.map((path) => (
+              <div
+                key={path}
+                className={
+                  path === currentPath
+                    ? 'bg-canvas text-ink group flex h-7 shrink-0 items-center gap-1 rounded-sm px-2 text-xs font-medium'
+                    : 'text-ink-3 hover:text-ink group flex h-7 shrink-0 items-center gap-1 rounded-sm px-2 text-xs'
+                }
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={path === currentPath}
+                  onClick={() => setSelected(path)}
+                  className="max-w-48 truncate"
+                >
+                  {path.split('/').at(-1)}
+                </button>
+                {tabs.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={`Close ${path}`}
+                    onClick={() => closeTab(path)}
+                    className="text-ink-4 hover:text-ink rounded-sm"
+                  >
+                    <X className="size-3" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          <div data-testid="terraform-editor" className="min-h-0 flex-1">
+            <Editor
+              language="hcl"
+              path={current?.path}
+              value={current?.content ?? ''}
+              theme={dark ? 'octo-dark' : 'octo-light'}
+              beforeMount={(instance) => {
+                registerHcl(instance)
+                applyOctoTheme(monaco)
+              }}
+              loading={<p className="text-ink-3 p-4 text-sm">Loading editor…</p>}
+              options={{
+                readOnly: true,
+                fontFamily: "'Geist Mono Variable', ui-monospace, monospace",
+                fontSize: 13,
+                lineHeight: 20,
+                minimap: { enabled: false },
+                scrollBeyondLastLine: false,
+                renderLineHighlight: 'line',
+                tabSize: 2,
+                insertSpaces: true,
+                wordWrap: 'off',
+                padding: { top: 12, bottom: 12 },
+                automaticLayout: true,
+                overviewRulerLanes: 0,
+                'semanticHighlighting.enabled': false,
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {diagnostics.length > 0 && (
+        <details className="border-border bg-surface shrink-0 rounded-md border px-3 py-2">
+          <summary className="text-2xs text-ink-3 flex cursor-pointer items-center gap-1.5">
+            <AlertTriangle className="size-3" aria-hidden />
+            {errors} error{errors === 1 ? '' : 's'} · {warnings} warning{warnings === 1 ? '' : 's'}
+          </summary>
+          <ul className="text-2xs text-ink-3 mt-2 space-y-1">
+            {diagnostics.slice(0, 12).map((item) => (
+              <li key={`${item.code}-${item.address ?? ''}-${item.message}`}>
+                <span className="font-mono">{item.code}</span> {item.message}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
+}
+
+export function TerraformPreview({
+  architectureId,
+  versionId,
+  label,
+  open,
+  onOpenChange,
+}: {
+  architectureId: string
+  versionId: string
+  label: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -71,11 +224,6 @@ export function TerraformPreview({
       >
         <DialogHeader className="flex-row flex-wrap items-center gap-2 space-y-0 pr-8">
           <DialogTitle className="text-sm font-medium">Terraform · {label}</DialogTitle>
-          {query.data && (
-            <span className="text-2xs text-ink-4">
-              {files.length} files · <span className="font-mono">{query.data.bundleHash.slice(0, 10)}</span>
-            </span>
-          )}
           <div className="ml-auto flex items-center gap-2">
             <ExportButton
               architectureId={architectureId}
@@ -86,83 +234,12 @@ export function TerraformPreview({
             />
           </div>
         </DialogHeader>
-
-        {query.isPending ? (
-          <p className="text-ink-3 flex flex-1 items-center justify-center text-sm">Rendering module…</p>
-        ) : query.isError ? (
-          <div className="flex flex-1 items-center justify-center">
-            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-          </div>
-        ) : (
-          <div className="grid min-h-0 flex-1 grid-cols-[230px_minmax(0,1fr)] gap-3">
-            <div
-              data-testid="terraform-file-tree"
-              className="border-border bg-sunken/40 min-h-0 overflow-auto rounded-md border p-1.5"
-              role="tree"
-              aria-label="Terraform files"
-            >
-              {tree.map((node) => (
-                <TreeNode
-                  key={node.path}
-                  node={node}
-                  depth={0}
-                  selected={currentPath}
-                  collapsed={collapsed}
-                  onSelect={setSelected}
-                  onToggle={toggle}
-                />
-              ))}
-            </div>
-            <div
-              data-testid="terraform-editor"
-              className="border-border min-h-0 overflow-hidden rounded-md border"
-            >
-              <Editor
-                language="hcl"
-                path={current?.path}
-                value={current?.content ?? ''}
-                theme={dark ? 'octo-dark' : 'octo-light'}
-                beforeMount={(instance) => {
-                  registerHcl(instance)
-                  applyOctoTheme(monaco)
-                }}
-                loading={<p className="text-ink-3 p-4 text-sm">Loading editor…</p>}
-                options={{
-                  readOnly: true,
-                  fontFamily: "'Geist Mono Variable', ui-monospace, monospace",
-                  fontSize: 13,
-                  lineHeight: 20,
-                  minimap: { enabled: false },
-                  scrollBeyondLastLine: false,
-                  renderLineHighlight: 'line',
-                  tabSize: 2,
-                  insertSpaces: true,
-                  wordWrap: 'off',
-                  padding: { top: 12, bottom: 12 },
-                  automaticLayout: true,
-                  overviewRulerLanes: 0,
-                  'semanticHighlighting.enabled': false,
-                }}
-              />
-            </div>
-          </div>
-        )}
-
-        {diagnostics.length > 0 && (
-          <details className="border-border bg-surface shrink-0 rounded-md border px-3 py-2">
-            <summary className="text-2xs text-ink-3 flex cursor-pointer items-center gap-1.5">
-              <AlertTriangle className="size-3" aria-hidden />
-              {errors} error{errors === 1 ? '' : 's'} · {warnings} warning{warnings === 1 ? '' : 's'}
-            </summary>
-            <ul className="text-2xs text-ink-3 mt-2 space-y-1">
-              {diagnostics.slice(0, 12).map((item) => (
-                <li key={`${item.code}-${item.address ?? ''}-${item.message}`}>
-                  <span className="font-mono">{item.code}</span> {item.message}
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
+        <TerraformModuleView
+          architectureId={architectureId}
+          versionId={versionId}
+          open={open}
+          className="flex-1"
+        />
       </DialogContent>
     </Dialog>
   )

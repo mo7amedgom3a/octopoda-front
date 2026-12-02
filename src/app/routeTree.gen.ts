@@ -20,6 +20,7 @@ import { Route as ArchitecturesArchitectureIdEvidenceRouteImport } from './../ro
 import { Route as ArchitecturesArchitectureIdImportsRouteImport } from './../routes/architectures/$architectureId/imports'
 import { Route as ArchitecturesArchitectureIdProposalsRouteImport } from './../routes/architectures/$architectureId/proposals'
 import { Route as ArchitecturesArchitectureIdSyncHealthRouteImport } from './../routes/architectures/$architectureId/sync-health'
+import { Route as ArchitecturesArchitectureIdTerraformRouteImport } from './../routes/architectures/$architectureId/terraform'
 import { Route as ArchitecturesArchitectureIdVersionsRouteImport } from './../routes/architectures/$architectureId/versions'
 import { Route as ArchitecturesArchitectureIdComponentsComponentIdRouteImport } from './../routes/architectures/$architectureId/components/$componentId'
 
@@ -86,6 +87,12 @@ const ArchitecturesArchitectureIdSyncHealthRoute =
     path: '/sync-health',
     getParentRoute: () => ArchitecturesArchitectureIdRouteRoute,
   } as any)
+const ArchitecturesArchitectureIdTerraformRoute =
+  ArchitecturesArchitectureIdTerraformRouteImport.update({
+    id: '/terraform',
+    path: '/terraform',
+    getParentRoute: () => ArchitecturesArchitectureIdRouteRoute,
+  } as any)
 const ArchitecturesArchitectureIdVersionsRoute =
   ArchitecturesArchitectureIdVersionsRouteImport.update({
     id: '/versions',
@@ -110,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/architectures/$architectureId/imports': typeof ArchitecturesArchitectureIdImportsRoute
   '/architectures/$architectureId/proposals': typeof ArchitecturesArchitectureIdProposalsRoute
   '/architectures/$architectureId/sync-health': typeof ArchitecturesArchitectureIdSyncHealthRoute
+  '/architectures/$architectureId/terraform': typeof ArchitecturesArchitectureIdTerraformRoute
   '/architectures/$architectureId/versions': typeof ArchitecturesArchitectureIdVersionsRoute
   '/architectures/$architectureId/': typeof ArchitecturesArchitectureIdIndexRoute
   '/architectures/$architectureId/components/$componentId': typeof ArchitecturesArchitectureIdComponentsComponentIdRoute
@@ -124,6 +132,7 @@ export interface FileRoutesByTo {
   '/architectures/$architectureId/imports': typeof ArchitecturesArchitectureIdImportsRoute
   '/architectures/$architectureId/proposals': typeof ArchitecturesArchitectureIdProposalsRoute
   '/architectures/$architectureId/sync-health': typeof ArchitecturesArchitectureIdSyncHealthRoute
+  '/architectures/$architectureId/terraform': typeof ArchitecturesArchitectureIdTerraformRoute
   '/architectures/$architectureId/versions': typeof ArchitecturesArchitectureIdVersionsRoute
   '/architectures/$architectureId': typeof ArchitecturesArchitectureIdIndexRoute
   '/architectures/$architectureId/components/$componentId': typeof ArchitecturesArchitectureIdComponentsComponentIdRoute
@@ -140,6 +149,7 @@ export interface FileRoutesById {
   '/architectures/$architectureId/imports': typeof ArchitecturesArchitectureIdImportsRoute
   '/architectures/$architectureId/proposals': typeof ArchitecturesArchitectureIdProposalsRoute
   '/architectures/$architectureId/sync-health': typeof ArchitecturesArchitectureIdSyncHealthRoute
+  '/architectures/$architectureId/terraform': typeof ArchitecturesArchitectureIdTerraformRoute
   '/architectures/$architectureId/versions': typeof ArchitecturesArchitectureIdVersionsRoute
   '/architectures/$architectureId/': typeof ArchitecturesArchitectureIdIndexRoute
   '/architectures/$architectureId/components/$componentId': typeof ArchitecturesArchitectureIdComponentsComponentIdRoute
@@ -157,6 +167,7 @@ export interface FileRouteTypes {
     | '/architectures/$architectureId/imports'
     | '/architectures/$architectureId/proposals'
     | '/architectures/$architectureId/sync-health'
+    | '/architectures/$architectureId/terraform'
     | '/architectures/$architectureId/versions'
     | '/architectures/$architectureId/'
     | '/architectures/$architectureId/components/$componentId'
@@ -171,6 +182,7 @@ export interface FileRouteTypes {
     | '/architectures/$architectureId/imports'
     | '/architectures/$architectureId/proposals'
     | '/architectures/$architectureId/sync-health'
+    | '/architectures/$architectureId/terraform'
     | '/architectures/$architectureId/versions'
     | '/architectures/$architectureId'
     | '/architectures/$architectureId/components/$componentId'
@@ -186,6 +198,7 @@ export interface FileRouteTypes {
     | '/architectures/$architectureId/imports'
     | '/architectures/$architectureId/proposals'
     | '/architectures/$architectureId/sync-health'
+    | '/architectures/$architectureId/terraform'
     | '/architectures/$architectureId/versions'
     | '/architectures/$architectureId/'
     | '/architectures/$architectureId/components/$componentId'
@@ -277,6 +290,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArchitecturesArchitectureIdSyncHealthRouteImport
       parentRoute: typeof ArchitecturesArchitectureIdRouteRoute
     }
+    '/architectures/$architectureId/terraform': {
+      id: '/architectures/$architectureId/terraform'
+      path: '/terraform'
+      fullPath: '/architectures/$architectureId/terraform'
+      preLoaderRoute: typeof ArchitecturesArchitectureIdTerraformRouteImport
+      parentRoute: typeof ArchitecturesArchitectureIdRouteRoute
+    }
     '/architectures/$architectureId/versions': {
       id: '/architectures/$architectureId/versions'
       path: '/versions'
@@ -301,6 +321,7 @@ interface ArchitecturesArchitectureIdRouteRouteChildren {
   ArchitecturesArchitectureIdImportsRoute: typeof ArchitecturesArchitectureIdImportsRoute
   ArchitecturesArchitectureIdProposalsRoute: typeof ArchitecturesArchitectureIdProposalsRoute
   ArchitecturesArchitectureIdSyncHealthRoute: typeof ArchitecturesArchitectureIdSyncHealthRoute
+  ArchitecturesArchitectureIdTerraformRoute: typeof ArchitecturesArchitectureIdTerraformRoute
   ArchitecturesArchitectureIdVersionsRoute: typeof ArchitecturesArchitectureIdVersionsRoute
   ArchitecturesArchitectureIdIndexRoute: typeof ArchitecturesArchitectureIdIndexRoute
   ArchitecturesArchitectureIdComponentsComponentIdRoute: typeof ArchitecturesArchitectureIdComponentsComponentIdRoute
@@ -319,6 +340,8 @@ const ArchitecturesArchitectureIdRouteRouteChildren: ArchitecturesArchitectureId
       ArchitecturesArchitectureIdProposalsRoute,
     ArchitecturesArchitectureIdSyncHealthRoute:
       ArchitecturesArchitectureIdSyncHealthRoute,
+    ArchitecturesArchitectureIdTerraformRoute:
+      ArchitecturesArchitectureIdTerraformRoute,
     ArchitecturesArchitectureIdVersionsRoute:
       ArchitecturesArchitectureIdVersionsRoute,
     ArchitecturesArchitectureIdIndexRoute:

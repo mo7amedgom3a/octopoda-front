@@ -3,6 +3,7 @@ import { createFileRoute, Link, Outlet, useRouterState } from '@tanstack/react-r
 import {
   Bot,
   Code2,
+  FileCode2,
   FileUp,
   GitPullRequestArrow,
   History,
@@ -27,6 +28,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 const RAIL = [
   { to: '/architectures/$architectureId', label: 'Canvas', icon: Workflow, exact: true },
   { to: '/architectures/$architectureId/code', label: '.octo', icon: Code2 },
+  { to: '/architectures/$architectureId/terraform', label: 'Terraform', icon: FileCode2 },
   { to: '/architectures/$architectureId/proposals', label: 'Proposals', icon: GitPullRequestArrow },
   { to: '/architectures/$architectureId/versions', label: 'Versions', icon: History },
   { to: '/architectures/$architectureId/evidence', label: 'Evidence', icon: ShieldCheck },
