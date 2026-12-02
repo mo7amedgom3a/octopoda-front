@@ -24,6 +24,7 @@ import { layoutVersionFlow, toGraphData } from '../lib/graph'
 import { versionAuthor, versionSource } from '../lib/presentation'
 import type { Version } from '../types'
 import { DiffPanel } from './DiffPanel'
+import { ExportButton } from './ExportButton'
 import { FindingsDeltaPanel } from './FindingsDeltaPanel'
 import { RestoreDialog } from './RestoreDialog'
 import { VersionCanvas } from './VersionCanvas'
@@ -251,21 +252,27 @@ export function VersionsScreen({
                     </SelectContent>
                   </Select>
                 </div>
-                {canRestore && (
-                  <Button
-                    className="ml-auto"
-                    variant="outline"
-                    onClick={() => {
-                      setRestoreError(null)
-                      setRestoreOpen(true)
-                    }}
-                    disabled={restore.isPending || isHead}
-                    title={isHead ? 'The head already matches this version' : undefined}
-                  >
-                    <Undo2 className="size-4" />
-                    Restore {to.label}
-                  </Button>
-                )}
+                <div className="ml-auto flex flex-wrap items-center gap-2">
+                  <ExportButton
+                    architectureId={architectureId}
+                    versionId={to.id}
+                    label={to.label}
+                  />
+                  {canRestore && (
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setRestoreError(null)
+                        setRestoreOpen(true)
+                      }}
+                      disabled={restore.isPending || isHead}
+                      title={isHead ? 'The head already matches this version' : undefined}
+                    >
+                      <Undo2 className="size-4" />
+                      Restore {to.label}
+                    </Button>
+                  )}
+                </div>
               </div>
               <p className="text-2xs text-ink-3 flex flex-wrap items-center gap-1.5">
                 <span className="text-ink-2 font-medium">{versionSource(to)}</span>
