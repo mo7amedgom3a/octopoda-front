@@ -41,9 +41,11 @@ export function TerraformPreview({
   const current = files.find((file) => file.path === currentPath) ?? null
 
   useEffect(() => {
-    const observer = new MutationObserver(() =>
-      setDark(document.documentElement.classList.contains('dark')),
-    )
+    const observer = new MutationObserver(() => {
+      // Redefine the theme for the new mode; a theme name must exist before the Editor uses it.
+      applyOctoTheme(monaco)
+      setDark(document.documentElement.classList.contains('dark'))
+    })
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
     return () => observer.disconnect()
   }, [])
