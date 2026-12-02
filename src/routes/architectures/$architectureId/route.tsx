@@ -3,7 +3,6 @@ import { createFileRoute, Link, Outlet, useRouterState } from '@tanstack/react-r
 import {
   Bot,
   Code2,
-  FileCode2,
   FileUp,
   GitPullRequestArrow,
   History,
@@ -24,11 +23,12 @@ import {
 } from '@/features/proposals'
 import { useGraphSync } from '@/services/graph-sync'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
+import { TerraformIcon } from '@/features/versions'
 
 const RAIL = [
   { to: '/architectures/$architectureId', label: 'Canvas', icon: Workflow, exact: true },
   { to: '/architectures/$architectureId/code', label: '.octo', icon: Code2 },
-  { to: '/architectures/$architectureId/terraform', label: 'Terraform', icon: FileCode2 },
+  { to: '/architectures/$architectureId/terraform', label: 'Terraform', icon: TerraformIcon },
   { to: '/architectures/$architectureId/proposals', label: 'Proposals', icon: GitPullRequestArrow },
   { to: '/architectures/$architectureId/versions', label: 'Versions', icon: History },
   { to: '/architectures/$architectureId/evidence', label: 'Evidence', icon: ShieldCheck },

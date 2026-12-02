@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 import { versionListQuery } from '../api/queries'
 import { ExportButton } from './ExportButton'
+import { TerraformIcon } from './TerraformIcon'
 import { TerraformModuleView } from './TerraformPreview'
 
 /** The studio's Terraform tab: the module of any version, read-only, in Monaco. */
@@ -37,7 +38,7 @@ export function TerraformScreen({ architectureId }: { architectureId: string }) 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 p-3" data-testid="terraform-screen">
       <div className="flex flex-wrap items-center gap-2">
-        <FileCode2 className="text-ink-3 size-4" aria-hidden />
+        <TerraformIcon className="size-4" />
         <h2 className="text-sm font-medium">Terraform</h2>
         <span className="text-2xs text-ink-4">Deterministic module for the selected version</span>
         <div className="ml-auto flex items-center gap-2">

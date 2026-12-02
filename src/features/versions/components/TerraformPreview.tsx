@@ -1,6 +1,6 @@
 import Editor from '@monaco-editor/react'
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ChevronRight, FileCode2, Folder, FolderOpen, X } from 'lucide-react'
+import { AlertTriangle, ChevronRight, Folder, FolderOpen, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { ErrorState } from '@/components/feedback'
@@ -11,6 +11,7 @@ import { terraformModuleQuery } from '../api/preview'
 import { buildFileTree, defaultFile, type FileNode } from '../lib/files'
 import { registerHcl } from '../monaco/hcl'
 import { ExportButton } from './ExportButton'
+import { TerraformIcon } from './TerraformIcon'
 
 /**
  * The read-only Terraform module: file tree (folders included), file tabs and Monaco.
@@ -306,7 +307,7 @@ function TreeNode({
             : 'text-ink-3 hover:bg-muted hover:text-ink flex w-full items-center gap-1.5 rounded-sm py-1 text-left text-xs'
         }
       >
-        <FileCode2 className="text-ink-4 size-3.5 shrink-0" aria-hidden />
+        <TerraformIcon className="size-3.5" />
         <span className="truncate">{node.name}</span>
       </button>
     </div>
