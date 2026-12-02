@@ -632,6 +632,44 @@ export const zFormatOut = z.object({
 });
 
 /**
+ * HclDiagnosticOut
+ */
+export const zHclDiagnosticOut = z.object({
+    level: z.string(),
+    code: z.string(),
+    message: z.string(),
+    address: z.string().nullish(),
+    file: z.string().nullish(),
+    line: z.int().nullish()
+});
+
+/**
+ * HclFileOut
+ *
+ * One rendered module file. Paths may contain folders (`modules/network/main.tf`).
+ */
+export const zHclFileOut = z.object({
+    path: z.string(),
+    content: z.string(),
+    language: z.string().optional().default('hcl')
+});
+
+/**
+ * HclModuleOut
+ *
+ * The deterministic module for one version, rendered live for the editor preview (no job).
+ */
+export const zHclModuleOut = z.object({
+    versionId: z.string(),
+    seq: z.int(),
+    target: z.string(),
+    files: z.array(zHclFileOut),
+    diagnostics: z.array(zHclDiagnosticOut),
+    bundleHash: z.string(),
+    components: z.int()
+});
+
+/**
  * IconSet
  */
 export const zIconSet = z.enum([
@@ -3101,6 +3139,16 @@ export const zStartExportV1ArchitecturesArchitectureVersionsVersionExportsPostPa
  * Successful Response
  */
 export const zStartExportV1ArchitecturesArchitectureVersionsVersionExportsPostResponse = zExportJobOut;
+
+export const zPreviewTerraformV1ArchitecturesArchitectureVersionsVersionTerraformGetPath = z.object({
+    architecture: z.string(),
+    version: z.string()
+});
+
+/**
+ * Successful Response
+ */
+export const zPreviewTerraformV1ArchitecturesArchitectureVersionsVersionTerraformGetResponse = zHclModuleOut;
 
 export const zGetExportV1ExportsExportIdGetPath = z.object({
     export_id: z.string().min(1).max(64)

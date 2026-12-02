@@ -15,10 +15,16 @@ export function ExportButton({
   architectureId,
   versionId,
   label,
+  text = 'Export Terraform',
+  testId = 'export-terraform',
 }: {
   architectureId: string
   versionId: string
+  /** Used in the tooltip. */
   label: string
+  /** Button text when idle. */
+  text?: string
+  testId?: string
 }) {
   const start = useStartExport(architectureId)
   const [exportId, setExportId] = useState<string | null>(null)
@@ -81,10 +87,10 @@ export function ExportButton({
         })
       }
       title={`Download the Terraform module for ${label}`}
-      data-testid="export-terraform"
+      data-testid={testId}
     >
       {busy ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
-      {busy ? (downloading ? 'Downloading…' : 'Exporting…') : 'Export Terraform'}
+      {busy ? (downloading ? 'Downloading…' : 'Exporting…') : text}
     </Button>
   )
 }

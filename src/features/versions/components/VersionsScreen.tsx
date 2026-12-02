@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { History, Undo2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Code2, History, Undo2 } from 'lucide-react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/feedback'
@@ -29,6 +29,11 @@ import { FindingsDeltaPanel } from './FindingsDeltaPanel'
 import { RestoreDialog } from './RestoreDialog'
 import { VersionCanvas } from './VersionCanvas'
 import { VersionTimeline } from './VersionTimeline'
+
+// Monaco is heavy: load the preview only when the dialog opens.
+const TerraformPreview = lazy(() =>
+  import('./TerraformPreview').then((module) => ({ default: module.TerraformPreview })),
+)
 
 export interface VersionsSearch {
   from?: string
@@ -68,6 +73,7 @@ export function VersionsScreen({
   const canRestore = usePermission('edit')
   const restore = useRestoreVersion(architectureId)
   const [restoreOpen, setRestoreOpen] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
   const [restoreError, setRestoreError] = useState<unknown>(null)
 
   const to = useMemo(() => findVersion(all, search.to) ?? all[0] ?? null, [all, search.to])
@@ -253,6 +259,14 @@ export function VersionsScreen({
                   </Select>
                 </div>
                 <div className="ml-auto flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => setPreviewOpen(true)}
+                    data-testid="preview-terraform"
+                  >
+                    <Code2 className="size-4" />
+                    Preview
+                  </Button>
                   <ExportButton
                     architectureId={architectureId}
                     versionId={to.id}
@@ -334,6 +348,18 @@ export function VersionsScreen({
           </div>
         </div>
       ) : null}
+
+      {previewOpen && to && (
+        <Suspense fallback={null}>
+          <TerraformPreview
+            architectureId={architectureId}
+            versionId={to.id}
+            label={to.label}
+            open
+            onOpenChange={setPreviewOpen}
+          />
+        </Suspense>
+      )}
 
       {restoreOpen && to && (
         <RestoreDialog

@@ -20,8 +20,25 @@ test('FE-11: export a version as a Terraform zip', async ({ browser, request }) 
   await page.goto(`/architectures/${s.arcId}/versions`)
   await expect(page.getByTestId('version-compare')).toBeVisible({ timeout: 20_000 })
 
+  // The preview renders the module in Monaco with a file tree.
+  await page.getByTestId('preview-terraform').click()
+  await expect(page.getByTestId('terraform-preview')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByTestId('terraform-file-tree')).toContainText('lambda_function.tf')
+  await expect(page.locator('.monaco-editor').first()).toBeVisible({ timeout: 30_000 })
+  await page.getByRole('treeitem', { name: /vpc\.tf/ }).click()
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (window as unknown as { __monaco?: { editor: { getModels: () => { getValue: () => string }[] } } })
+          .__monaco?.editor
+          .getModels()
+          .some((model) => model.getValue().includes('aws_vpc')),
+      ),
+    )
+    .toBe(true)
+
   const download = page.waitForEvent('download', { timeout: 120_000 })
-  await page.getByTestId('export-terraform').click()
+  await page.getByTestId('preview-download').click()
   const file = await download
   expect(file.suggestedFilename()).toMatch(/\.zip$/)
   const path = await file.path()

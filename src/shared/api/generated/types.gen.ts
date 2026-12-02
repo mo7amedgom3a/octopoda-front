@@ -2547,6 +2547,92 @@ export type HttpValidationError = {
 };
 
 /**
+ * HclDiagnosticOut
+ */
+export type HclDiagnosticOut = {
+    /**
+     * Level
+     */
+    level: string;
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Address
+     */
+    address?: string | null;
+    /**
+     * File
+     */
+    file?: string | null;
+    /**
+     * Line
+     */
+    line?: number | null;
+};
+
+/**
+ * HclFileOut
+ *
+ * One rendered module file. Paths may contain folders (`modules/network/main.tf`).
+ */
+export type HclFileOut = {
+    /**
+     * Path
+     */
+    path: string;
+    /**
+     * Content
+     */
+    content: string;
+    /**
+     * Language
+     */
+    language?: string;
+};
+
+/**
+ * HclModuleOut
+ *
+ * The deterministic module for one version, rendered live for the editor preview (no job).
+ */
+export type HclModuleOut = {
+    /**
+     * Versionid
+     */
+    versionId: string;
+    /**
+     * Seq
+     */
+    seq: number;
+    /**
+     * Target
+     */
+    target: string;
+    /**
+     * Files
+     */
+    files: Array<HclFileOut>;
+    /**
+     * Diagnostics
+     */
+    diagnostics: Array<HclDiagnosticOut>;
+    /**
+     * Bundlehash
+     */
+    bundleHash: string;
+    /**
+     * Components
+     */
+    components: number;
+};
+
+/**
  * IconOut
  */
 export type IconOut = {
@@ -7290,6 +7376,40 @@ export type StartExportV1ArchitecturesArchitectureVersionsVersionExportsPostResp
 };
 
 export type StartExportV1ArchitecturesArchitectureVersionsVersionExportsPostResponse = StartExportV1ArchitecturesArchitectureVersionsVersionExportsPostResponses[keyof StartExportV1ArchitecturesArchitectureVersionsVersionExportsPostResponses];
+
+export type PreviewTerraformV1ArchitecturesArchitectureVersionsVersionTerraformGetData = {
+    body?: never;
+    path: {
+        /**
+         * Architecture
+         */
+        architecture: string;
+        /**
+         * Version
+         */
+        version: string;
+    };
+    query?: never;
+    url: '/v1/architectures/{architecture}/versions/{version}/terraform';
+};
+
+export type PreviewTerraformV1ArchitecturesArchitectureVersionsVersionTerraformGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewTerraformV1ArchitecturesArchitectureVersionsVersionTerraformGetError = PreviewTerraformV1ArchitecturesArchitectureVersionsVersionTerraformGetErrors[keyof PreviewTerraformV1ArchitecturesArchitectureVersionsVersionTerraformGetErrors];
+
+export type PreviewTerraformV1ArchitecturesArchitectureVersionsVersionTerraformGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: HclModuleOut;
+};
+
+export type PreviewTerraformV1ArchitecturesArchitectureVersionsVersionTerraformGetResponse = PreviewTerraformV1ArchitecturesArchitectureVersionsVersionTerraformGetResponses[keyof PreviewTerraformV1ArchitecturesArchitectureVersionsVersionTerraformGetResponses];
 
 export type GetExportV1ExportsExportIdGetData = {
     body?: never;
