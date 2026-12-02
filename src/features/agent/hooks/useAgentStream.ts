@@ -30,7 +30,10 @@ export function useAgentStream(arcId: string) {
       if (parsed.type === 'agent.done') {
         void qc
           .invalidateQueries({ queryKey: keys.agentSession(parsed.sessionId) })
-          .then(() => useAgentStore.getState().finishRun(parsed.runId))
+          .then(() => {
+            // A paused run stays on screen: its interrupt card is the next thing the person uses.
+            if (parsed.status !== 'interrupted') useAgentStore.getState().finishRun(parsed.runId)
+          })
       }
     })
 

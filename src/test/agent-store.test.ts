@@ -103,3 +103,22 @@ describe('agent store', () => {
     expect(selectActiveRun(store().runs, 'ses_other')).toBeUndefined()
   })
 })
+
+  it('keeps a paused run selectable and records the answer locally', () => {
+    store().setActive('arc_1', 'ses_1')
+    store().applyEvent(
+      frame('agent.interrupt', {
+        seq: 1,
+        interrupt: { kind: 'question', prompt: 'Which queue?', options: [] },
+      }),
+    )
+    store().applyEvent(frame('agent.done', { seq: 2, status: 'interrupted', proposalId: null }))
+
+    expect(selectActiveRun(store().runs, 'ses_1')?.status).toBe('interrupted')
+    store().resolveInterrupt('agr_1', { answer: 'orders-dlq' })
+    expect(store().runs.agr_1?.status).toBe('running')
+    expect(selectActiveRun(store().runs, 'ses_1')?.parts[0]).toMatchObject({
+      kind: 'interrupt',
+      resolved: { answer: 'orders-dlq' },
+    })
+  })

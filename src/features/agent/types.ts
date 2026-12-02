@@ -1,5 +1,5 @@
 /** View types for the agent chat (FE-07). API DTOs come from the generated client. */
-import type { AgentCostDelta } from './schemas/events'
+import type { AgentCostDelta, AgentInterrupt } from './schemas/events'
 
 export type RunStatus = 'running' | 'succeeded' | 'failed' | 'cancelled' | 'interrupted'
 export type ToolState = 'running' | 'ok' | 'error' | 'denied'
@@ -48,7 +48,15 @@ export interface ErrorPart {
   message: string
 }
 
-export type RunPart = StepPart | TextPart | ToolPart | ProposalPart | ErrorPart
+/** A run paused for a person (durable runs only). `resolved` records the answer this tab sent. */
+export interface InterruptPart {
+  kind: 'interrupt'
+  seq: number
+  interrupt: AgentInterrupt
+  resolved?: { answer?: string; approve?: boolean }
+}
+
+export type RunPart = StepPart | TextPart | ToolPart | ProposalPart | InterruptPart | ErrorPart
 
 /** One run as it streams: parts in `seq` order plus the run's status. */
 export interface LiveRun {

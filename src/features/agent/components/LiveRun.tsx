@@ -4,6 +4,7 @@ import { cn } from '@/shared/lib/utils'
 
 import { agentName, runStatusLabel } from '../lib/labels'
 import type { LiveRun as LiveRunModel, RunPart } from '../types'
+import { InterruptCard } from './InterruptCard'
 import { AgentProposalCard } from './ProposalCard'
 import { AgentStep } from './AgentStep'
 import { ToolStep } from './ToolStep'
@@ -37,6 +38,8 @@ export function LiveRun({
           arcId={arcId}
           names={names}
           live={running}
+          sessionId={run.sessionId}
+          runId={run.id}
         />
       ))}
     </div>
@@ -48,11 +51,15 @@ function RunPartView({
   arcId,
   names,
   live,
+  sessionId,
+  runId,
 }: {
   part: RunPart
   arcId: string
   names?: Record<string, string>
   live: boolean
+  sessionId: string
+  runId: string
 }) {
   switch (part.kind) {
     case 'step':
@@ -75,6 +82,15 @@ function RunPartView({
           proposalId={part.proposalId}
           title={part.title}
           costDelta={part.costDelta}
+        />
+      )
+    case 'interrupt':
+      return (
+        <InterruptCard
+          runId={runId}
+          sessionId={sessionId}
+          interrupt={part.interrupt}
+          resolved={part.resolved}
         />
       )
     case 'error':

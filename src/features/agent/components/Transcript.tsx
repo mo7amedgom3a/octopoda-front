@@ -10,8 +10,10 @@ import type {
 
 import { agentName } from '../lib/labels'
 import { toolState } from '../lib/stream'
+import type { AgentInterrupt } from '../schemas/events'
 import type { LiveRun as LiveRunModel, PendingTurn, ToolPart } from '../types'
 import { AgentProposalCard } from './ProposalCard'
+import { InterruptCard } from './InterruptCard'
 import { LiveRun } from './LiveRun'
 import { ToolStep } from './ToolStep'
 
@@ -107,6 +109,9 @@ function AssistantTurn({
     (source) => typeof source.title === 'string' || typeof source.url === 'string',
   )
   const toolCalls = run?.toolCalls ?? []
+  // A reload has no live run: the transcript's run row says it is still waiting, and the message
+  // carries the pending interrupt. Once the run moves on, the card is stale and disappears.
+  const interrupt = run?.status === 'interrupted' ? interruptOf(message) : null
   return (
     <div className="space-y-2">
       <p className="text-2xs text-ink-4 flex items-center gap-1.5">
@@ -115,12 +120,53 @@ function AssistantTurn({
         <RelativeTime value={message.createdAt} />
       </p>
       <MarkdownText text={message.text} className="text-sm" />
+      {interrupt && message.runId && message.runId === run?.id && (
+        <InterruptCard
+          runId={message.runId}
+          sessionId={run.sessionId}
+          interrupt={interrupt}
+        />
+      )}
       {message.proposalId && (
-        <AgentProposalCard arcId={arcId} proposalId={message.proposalId} />
+        <AgentProposalCard
+          arcId={arcId}
+          proposalId={message.proposalId}
+          report={run?.report}
+        />
       )}
       {sources.length > 0 && <Sources sources={sources} />}
       {toolCalls.length > 0 && <RecordedTools calls={toolCalls} />}
+      <RunFooter run={run} />
     </div>
+  )
+}
+
+/** The pending interrupt as the generated client returns it (`{kind, prompt, options}`). */
+function interruptOf(message: AgentMessageOut): AgentInterrupt | null {
+  const value = message.interrupt
+  if (!value || typeof value.prompt !== 'string') return null
+  if (value.kind !== 'question' && value.kind !== 'approval') return null
+  return {
+    kind: value.kind,
+    prompt: value.prompt,
+    options: Array.isArray(value.options)
+      ? value.options.filter((item): item is string => typeof item === 'string')
+      : [],
+  }
+}
+
+/** What a finished run used: hidden when the gateway reported no usage (the mock does not). */
+function RunFooter({ run }: { run?: AgentRunOut }) {
+  if (!run) return null
+  const tokens = (run.inputTokens ?? 0) + (run.outputTokens ?? 0)
+  const micros = run.costMicros ?? 0
+  if (tokens === 0 && micros === 0) return null
+  return (
+    <p className="text-2xs text-ink-4" title={run.workflowId ? `Workflow ${run.workflowId}` : undefined}>
+      {tokens > 0 && <span>{tokens.toLocaleString()} tokens</span>}
+      {tokens > 0 && micros > 0 && <span aria-hidden> · </span>}
+      {micros > 0 && <span>${(micros / 1_000_000).toFixed(4)}</span>}
+    </p>
   )
 }
 

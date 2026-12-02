@@ -1,9 +1,10 @@
 // Agent chat (FE-07). Public API of this feature; other code imports only from here.
 export { AgentPanel } from './components/AgentPanel'
 export { AgentChatScreen } from './components/AgentChatScreen'
+export { InterruptCard } from './components/InterruptCard'
 export { useAgentStream } from './hooks/useAgentStream'
 // Pure stream/store helpers, unit-tested directly (the reducer has no React in it).
-export { applyRunEvent, hydratedRun } from './lib/stream'
+export { applyRunEvent, hydratedRun, resolveInterrupt } from './lib/stream'
 export {
   forgetLastSession,
   readLastSession,

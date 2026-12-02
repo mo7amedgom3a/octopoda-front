@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 
-import { applyRunEvent, newLiveRun } from '../lib/stream'
+import { applyRunEvent, newLiveRun, resolveInterrupt as withResolution } from '../lib/stream'
 import type { AgentEvent } from '../schemas/events'
 import type { LiveRun, PendingTurn } from '../types'
 
@@ -24,6 +24,10 @@ interface AgentState {
   ackSend: (args: { sessionId: string; runId: string; agent: string; localId: string }) => void
   failSend: (localId: string) => void
   finishRun: (runId: string) => void
+  /** The server accepted a resume: show the run as working again. */
+  markRunning: (runId: string) => void
+  /** Record the answer locally, so the interrupt card is read-only while the run continues. */
+  resolveInterrupt: (runId: string, resolution: { answer?: string; approve?: boolean }) => void
   /** Start over: the old chat is no longer on screen. */
   newChat: (arcId: string) => void
   drop: (sessionId: string | undefined) => void
@@ -121,6 +125,18 @@ export const useAgentStore = create<AgentState>()(
         }
       }),
 
+    markRunning: (runId) =>
+      set((s) => {
+        const run = s.runs[runId]
+        if (run) run.status = 'running'
+      }),
+
+    resolveInterrupt: (runId, resolution) =>
+      set((s) => {
+        const run = s.runs[runId]
+        if (run) s.runs[runId] = withResolution(run, resolution)
+      }),
+
     newChat: (arcId) =>
       set((s) => {
         const sessionId = s.activeByArch[arcId]
@@ -154,9 +170,12 @@ export const useAgentStore = create<AgentState>()(
   })),
 )
 
-/** The run blocking the composer: the newest streaming run of one chat. */
+/** The run blocking the composer: the newest working or paused (interrupted) run of one chat. */
 export function selectActiveRun(runs: Record<string, LiveRun>, sessionId: string) {
   return Object.values(runs)
-    .filter((run) => run.sessionId === sessionId && run.status === 'running')
+    .filter(
+      (run) =>
+        run.sessionId === sessionId && (run.status === 'running' || run.status === 'interrupted'),
+    )
     .sort((a, b) => b.startedAt - a.startedAt)[0]
 }

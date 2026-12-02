@@ -1,12 +1,16 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useIntentKey } from '@/shared/api/idempotency'
+import { keys } from '@/shared/api/keys'
 import {
   cancelRunV1AgentRunsRunCancelPost,
+  resumeRunV1AgentRunsRunResumePost,
   sendMessageV1AgentSessionsSessionMessagesPost,
   startSessionV1ProjectsProjectAgentSessionsPost,
   unwrap,
 } from '@/shared/api/sdk'
+
+import { useAgentStore } from '../store'
 
 /** One chat per architecture, created lazily on the first message (engineer+). */
 export function useStartAgentSession(projectId: string | undefined, arcId: string) {
@@ -60,5 +64,31 @@ export function useCancelAgentRun() {
       unwrap(
         cancelRunV1AgentRunsRunCancelPost({ path: { run: runId }, throwOnError: true }),
       ),
+  })
+}
+
+/**
+ * Answers an interrupted run: a question (``answer``) or a destructive approval (``approve``).
+ * The endpoint takes no Idempotency-Key — it is a guarded state transition (`409 NOT_INTERRUPTED`
+ * when someone else already answered). The local run is marked working again on success, and the
+ * stream continues with the same run id and seq.
+ */
+export function useResumeAgentRun() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (args: { runId: string; answer?: string; approve?: boolean }) =>
+      unwrap(
+        resumeRunV1AgentRunsRunResumePost({
+          path: { run: args.runId },
+          body: { answer: args.answer, approve: args.approve },
+          throwOnError: true,
+        }),
+      ),
+    onSuccess: (run, args) => {
+      const store = useAgentStore.getState()
+      store.resolveInterrupt(args.runId, { answer: args.answer, approve: args.approve })
+      store.markRunning(args.runId)
+      void qc.invalidateQueries({ queryKey: keys.agentSession(run.sessionId) })
+    },
   })
 }

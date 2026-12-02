@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { CodeBlock } from '@/components/data'
 import { cn } from '@/shared/lib/utils'
 
-import { stepLabel } from '../lib/labels'
+import { stepLabel, FALLBACK_NODES } from '../lib/labels'
 import type { StepPart } from '../types'
 
 /** One `agent.node` as a chip; the node's detail is one click away, never streamed as JSON. */
@@ -15,10 +15,11 @@ export function AgentStep({
   names?: Record<string, string>
 }) {
   const label = stepLabel(part.node, part.agent, part.detail, names)
+  const fallback = FALLBACK_NODES.has(part.node)
   const hasDetail = Object.keys(part.detail).length > 0
   const chip = (
-    <span className="text-2xs text-ink-2 inline-flex items-center gap-1.5">
-      <span className="bg-ink-4 size-1.5 rounded-full" aria-hidden />
+    <span className={cn('text-2xs inline-flex items-center gap-1.5', fallback ? 'text-ink-4' : 'text-ink-2')}>
+      <span className={cn('size-1.5 rounded-full', fallback ? 'bg-border' : 'bg-ink-4')} aria-hidden />
       {label}
     </span>
   )

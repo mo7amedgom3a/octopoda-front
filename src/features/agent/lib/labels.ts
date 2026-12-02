@@ -6,8 +6,12 @@ const AGENT_NAMES: Record<string, string> = {
   security: 'Security',
   cost: 'Cost',
   reviewer: 'Reviewer',
+  classifier: 'Import classifier',
   advisor: 'Reliability',
 }
+
+/** Nodes that mean "the model was not used"; the chip renders muted. */
+export const FALLBACK_NODES = new Set(['model_error', 'model_invalid', 'budget'])
 
 export function agentName(kind: string, names: Record<string, string> = {}): string {
   return names[kind] ?? AGENT_NAMES[kind] ?? kind
@@ -45,6 +49,27 @@ export function stepLabel(
     }
     case 'handoff':
       return 'Handed to the planner'
+    case 'route':
+      return 'Routed'
+    case 'design':
+      return 'Designed'
+    case 'curate': {
+      const kept = count(detail, 'kept')
+      return kept !== null ? `Curated · ${kept} kept` : 'Curated'
+    }
+    case 'validate': {
+      const ops = count(detail, 'ops')
+      return ops !== null ? `Validated ${ops} change${ops === 1 ? '' : 's'}` : 'Validated'
+    }
+    case 'verify':
+      return 'Sandbox check'
+    case 'resume':
+      return 'Resumed'
+    case 'model_error':
+    case 'model_invalid':
+      return 'Model fallback'
+    case 'budget':
+      return 'Budget · finished without the model'
     case 'propose': {
       const ops = count(detail, 'ops')
       if (ops !== null) return `Proposed ${ops} change${ops === 1 ? '' : 's'}`

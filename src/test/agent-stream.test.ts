@@ -1,4 +1,4 @@
-import { applyRunEvent, hydratedRun, parseAgentEvent } from '@/features/agent'
+import { applyRunEvent, hydratedRun, parseAgentEvent, resolveInterrupt } from '@/features/agent'
 import type { AgentEvent, LiveRun } from '@/features/agent'
 
 /** A run before any frame (the store creates one like this from the first event). */
@@ -196,5 +196,35 @@ describe('hydratedRun', () => {
     expect(withLive.parts.map((part) => part.kind)).toEqual(['tool', 'tool', 'text'])
     expect(withLive.parts[1]).toMatchObject({ id: 'tcl_2', state: 'denied' })
     expect(withLive.lastSeq).toBe(1)
+  })
+})
+
+describe('interrupts', () => {
+  const approval = {
+    kind: 'approval',
+    prompt: 'The proposal removes 1 item(s) from the architecture.',
+    options: ['approve', 'decline'],
+  }
+
+  it('parses the interrupt frame and keeps the run paused on done', () => {
+    let run = blank()
+    run = applyRunEvent(run, at('agent.interrupt', 1, { interrupt: approval }))
+    run = applyRunEvent(run, at('agent.done', 2, { status: 'interrupted', proposalId: null }))
+
+    expect(run.status).toBe('interrupted')
+    expect(run.parts[0]).toMatchObject({ kind: 'interrupt', interrupt: approval })
+  })
+
+  it('resolves the newest open interrupt and shows the run as working again', () => {
+    let run = blank()
+    run = applyRunEvent(run, at('agent.interrupt', 1, { interrupt: approval }))
+    run = applyRunEvent(run, at('agent.done', 2, { status: 'interrupted', proposalId: null }))
+    run = resolveInterrupt(run, { approve: true })
+
+    expect(run.status).toBe('running')
+    expect(run.parts[0]).toMatchObject({
+      kind: 'interrupt',
+      resolved: { approve: true },
+    })
   })
 })

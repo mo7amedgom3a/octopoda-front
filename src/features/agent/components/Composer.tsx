@@ -8,7 +8,8 @@ const MAX = 8_000
 
 /**
  * One row, one primary action (README §2.1): Send, which becomes Stop while a run is going.
- * Enter sends, Shift+Enter is a newline; the draft stays editable during a run.
+ * Enter sends, Shift+Enter is a newline; the draft stays editable during a run. While the agent is
+ * waiting for an answer, the composer is blocked: the answer goes in the card in the transcript.
  */
 export function Composer({
   value,
@@ -16,6 +17,7 @@ export function Composer({
   onSend,
   onStop,
   running = false,
+  waiting = false,
   stopping = false,
   disabled = false,
   error,
@@ -28,6 +30,7 @@ export function Composer({
   onSend: () => void
   onStop: () => void
   running?: boolean
+  waiting?: boolean
   stopping?: boolean
   disabled?: boolean
   error?: string | null
@@ -38,7 +41,7 @@ export function Composer({
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
     e.preventDefault()
-    if (!running && !disabled && value.trim()) onSend()
+    if (!running && !waiting && !disabled && value.trim()) onSend()
   }
 
   return (
@@ -60,13 +63,18 @@ export function Composer({
         <Textarea
           ref={inputRef}
           aria-label="Message the agent"
-          placeholder="Ask the agent to change or explain this architecture…"
+          placeholder={
+            waiting
+              ? 'Answer the question above to continue…'
+              : 'Ask the agent to change or explain this architecture…'
+          }
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
           maxLength={MAX}
           rows={1}
-          className="max-h-40 min-h-8 flex-1 resize-none border-0 bg-transparent px-1.5 py-1 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
+          disabled={waiting}
+          className="max-h-40 min-h-8 flex-1 resize-none border-0 bg-transparent px-1.5 py-1 text-sm shadow-none focus-visible:ring-0 disabled:opacity-60 dark:bg-transparent"
         />
         {running ? (
           <Button
@@ -93,7 +101,9 @@ export function Composer({
       </div>
       {hint && (
         <p className="text-2xs text-ink-4 mt-1 px-1">
-          Enter to send · Shift+Enter for a new line
+          {waiting
+            ? 'The agent is waiting for your answer above.'
+            : 'Enter to send · Shift+Enter for a new line'}
         </p>
       )}
     </div>

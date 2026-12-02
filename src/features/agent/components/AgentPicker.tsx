@@ -13,7 +13,7 @@ import {
 /**
  * Picks the agent for the next message. The list and the words come from `GET /v1/agents`, so the
  * studio never hardcodes the agents the backend offers. The Reviewer gates a proposal that is
- * already open, so it only appears when one is.
+ * already open, and the import classifier only makes sense while the graph has `generic` kinds.
  */
 export function AgentPicker({
   agents,
@@ -21,12 +21,14 @@ export function AgentPicker({
   onChange,
   disabled,
   reviewerAvailable,
+  hasGeneric,
 }: {
   agents: AgentSpecOut[]
   value: string
   onChange: (kind: string) => void
   disabled?: boolean
   reviewerAvailable: boolean
+  hasGeneric: boolean
 }) {
   const selected = agents.find((agent) => agent.kind === value)
   return (
@@ -47,7 +49,8 @@ export function AgentPicker({
         <DropdownMenuLabel>Answer as</DropdownMenuLabel>
         {agents.map((agent) => {
           const reviewOnly = agent.kind === 'reviewer'
-          const unavailable = reviewOnly && !reviewerAvailable
+          const needsGeneric = agent.kind === 'classifier'
+          const unavailable = (reviewOnly && !reviewerAvailable) || (needsGeneric && !hasGeneric)
           return (
             <DropdownMenuItem
               key={agent.kind}
@@ -61,13 +64,22 @@ export function AgentPicker({
                 {agent.kind === value && <Check className="ml-auto size-3.5" />}
               </span>
               <span className="text-2xs text-ink-3 whitespace-normal">{agent.description}</span>
-              <span className="text-2xs text-ink-4">{agent.produces}</span>
+              <span className="text-2xs text-ink-4">
+                {needsGeneric && !hasGeneric
+                  ? 'No generic components to classify.'
+                  : agent.produces}
+              </span>
             </DropdownMenuItem>
           )
         })}
         {!reviewerAvailable && (
           <DropdownMenuLabel className="text-2xs text-ink-4 font-normal">
             Open a proposal to use the Reviewer.
+          </DropdownMenuLabel>
+        )}
+        {!hasGeneric && (
+          <DropdownMenuLabel className="text-2xs text-ink-4 font-normal">
+            The Import classifier appears when an import leaves `generic` components.
           </DropdownMenuLabel>
         )}
       </DropdownMenuContent>

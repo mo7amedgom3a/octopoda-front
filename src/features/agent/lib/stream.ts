@@ -7,6 +7,8 @@ import type { LiveRun, RunPart, RunStatus, ToolPart, ToolState } from '../types'
  * - discrete parts are inserted by `seq` and deduped by it, so a duplicate frame changes nothing;
  * - tokens append to the trailing text part, so a reply is one paragraph-sized block, not 60;
  * - a tool result merges into its tool call (by `toolCallId`), it never becomes a new part;
+ * - an interrupt stays on the run after `agent.done {status: interrupted}`; a resume resolves it
+ *   and the same run continues with the same id and an increasing `seq`;
  * - ordering is the server's `seq`; a late token (`seq <= lastSeq`) is dropped as stale.
  */
 export function newLiveRun(event: AgentEvent): LiveRun {
@@ -67,6 +69,15 @@ export function applyRunEvent(run: LiveRun, event: AgentEvent): LiveRun {
           costDelta: event.costDelta,
         }),
       }
+    case 'agent.interrupt':
+      return {
+        ...next,
+        parts: insertPart(run.parts, {
+          kind: 'interrupt',
+          seq: event.seq,
+          interrupt: event.interrupt,
+        }),
+      }
     case 'agent.error':
       return {
         ...next,
@@ -80,6 +91,26 @@ export function applyRunEvent(run: LiveRun, event: AgentEvent): LiveRun {
     default:
       return next
   }
+}
+
+/** Mark the person's answer locally, so the card turns read-only before the server confirms it. */
+export function resolveInterrupt(
+  run: LiveRun,
+  resolution: { answer?: string; approve?: boolean },
+): LiveRun {
+  let index = -1
+  for (let i = run.parts.length - 1; i >= 0; i -= 1) {
+    const part = run.parts[i]
+    if (part?.kind === 'interrupt' && !part.resolved) {
+      index = i
+      break
+    }
+  }
+  if (index === -1) return run
+  const parts = run.parts.map((part, i) =>
+    i === index && part.kind === 'interrupt' ? { ...part, resolved: resolution } : part,
+  )
+  return { ...run, status: 'running', parts }
 }
 
 /** A run the transcript says is still going: keep only what the stream cannot replay (tool calls). */

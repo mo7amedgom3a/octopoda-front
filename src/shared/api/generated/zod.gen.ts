@@ -48,7 +48,16 @@ export const zAgentMessageOut = z.object({
     runId: z.string().nullish(),
     proposalId: z.string().nullish(),
     sources: z.array(z.record(z.string(), z.unknown())).optional(),
+    interrupt: z.record(z.string(), z.unknown()).nullish(),
     createdAt: z.iso.datetime()
+});
+
+/**
+ * AgentResumeIn
+ */
+export const zAgentResumeIn = z.object({
+    answer: z.string().max(8000).nullish(),
+    approve: z.boolean().nullish()
 });
 
 /**
@@ -126,6 +135,8 @@ export const zAgentRunOut = z.object({
     error: z.record(z.string(), z.unknown()).nullable(),
     inputTokens: z.int(),
     outputTokens: z.int(),
+    costMicros: z.int().optional().default(0),
+    workflowId: z.string().nullish(),
     startedAt: z.iso.datetime(),
     finishedAt: z.iso.datetime().nullable(),
     toolCalls: z.array(zAgentToolCallOut).optional()
@@ -328,6 +339,16 @@ export const zComponentReparentIn = z.object({
     op: z.literal('component.reparent').optional().default('component.reparent'),
     targetId: z.string(),
     parentId: z.string().max(64).nullish()
+});
+
+/**
+ * ComponentRetypeIn
+ */
+export const zComponentRetypeIn = z.object({
+    op: z.literal('component.retype').optional().default('component.retype'),
+    targetId: z.string(),
+    kind: z.string().min(1).max(128),
+    previous: z.string().max(128).nullish()
 });
 
 /**
@@ -1935,6 +1956,7 @@ export const zChangeSetIn = z.object({
         zComponentAddIn,
         zComponentUpdateIn,
         zComponentReparentIn,
+        zComponentRetypeIn,
         zComponentRemoveIn,
         zEdgeAddIn,
         zEdgeUpdateIn,
@@ -1958,6 +1980,7 @@ export const zProposalIn = z.object({
         zComponentAddIn,
         zComponentUpdateIn,
         zComponentReparentIn,
+        zComponentRetypeIn,
         zComponentRemoveIn,
         zEdgeAddIn,
         zEdgeUpdateIn,
@@ -3458,6 +3481,17 @@ export const zCancelRunV1AgentRunsRunCancelPostPath = z.object({
  * Successful Response
  */
 export const zCancelRunV1AgentRunsRunCancelPostResponse = zAgentRunOut;
+
+export const zResumeRunV1AgentRunsRunResumePostBody = zAgentResumeIn;
+
+export const zResumeRunV1AgentRunsRunResumePostPath = z.object({
+    run: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zResumeRunV1AgentRunsRunResumePostResponse = zAgentRunOut;
 
 export const zMcpEndpointV1McpPostHeaders = z.object({
     'X-Octopoda-Client': z.string().max(64).nullish()

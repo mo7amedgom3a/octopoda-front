@@ -12,6 +12,7 @@ import { usePermission } from '@/shared/auth/permissions'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Skeleton } from '@/shared/ui/skeleton'
+import { useGraphStore } from '@/stores/graph'
 import { setAgentChatBusy, setAgentChatVisible } from '@/services/own-proposals'
 
 import { agentSessionQuery, agentsQuery } from '../api/queries'
@@ -63,8 +64,16 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
   const [sendError, setSendError] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  // The Reviewer only makes sense against an open proposal; anything else falls back to the Co-pilot.
-  const pickedAgent = agent === 'reviewer' && !proposalId ? 'chat' : agent
+  // The Reviewer needs an open proposal, the classifier needs something generic to classify.
+  const graphComponents = useGraphStore((s) => s.committed?.components)
+  const hasGeneric = useMemo(
+    () => Object.values(graphComponents ?? {}).some((component) => component.kind === 'generic'),
+    [graphComponents],
+  )
+  const pickedAgent =
+    (agent === 'reviewer' && !proposalId) || (agent === 'classifier' && !hasGeneric)
+      ? 'chat'
+      : agent
 
   const runs = useAgentStore((s) => s.runs)
   const pendingBySession = useAgentStore((s) => s.pending)
@@ -82,9 +91,13 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
     [pendingBySession, active],
   )
   const liveRun = active ? selectActiveRun(runs, active) : undefined
-  const transcriptRun = detail.data?.runs.find((run) => run.status === 'running')
+  const transcriptRun = detail.data?.runs.find(
+    (run) => run.status === 'running' || run.status === 'interrupted',
+  )
   const runningId = liveRun?.id ?? transcriptRun?.id
   const running = Boolean(runningId)
+  // A durable run stopped for a question/approval: the composer is blocked until it is answered.
+  const waiting = detail.data?.session.status === 'waiting' || liveRun?.status === 'interrupted'
 
   const start = useStartAgentSession(arc.data?.projectId, arcId)
   const send = useSendAgentMessage()
@@ -196,6 +209,9 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
       if (error.code === 'OCTO_AGENT_403_FORBIDDEN') {
         return 'Talking to the agent needs the engineer role.'
       }
+      if (error.code === 'OCTO_AGENT_409_WAITING') {
+        return 'Answer the agent’s question above before sending another message.'
+      }
       return error.message
     }
     return error instanceof Error ? error.message : 'Could not reach the agent.'
@@ -203,7 +219,7 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
 
   async function onSend() {
     const text = draft.trim()
-    if (!text || !canUse || running || starting || send.isPending) return
+    if (!text || !canUse || running || waiting || starting || send.isPending) return
     const chosen = pickedAgent
     const context = chosen === 'reviewer' && proposalId ? { proposalId } : undefined
     setSendError(null)
@@ -297,11 +313,12 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
           onChange={onAgentChange}
           disabled={Boolean(running) || starting}
           reviewerAvailable={Boolean(proposalId)}
+          hasGeneric={hasGeneric}
         />
         {catalog.data && (
           <span
             className="text-2xs text-ink-3 bg-muted hidden h-5 items-center rounded-full px-2 font-medium sm:inline-flex"
-            title={`Model ${catalog.data.model}. The runtime swaps behind the same API; the studio does not change.`}
+            title={`${catalog.data.runtime} · ${catalog.data.model}. The runtime swaps behind the same API; the studio does not change.`}
           >
             {catalog.data.runtime === 'mock' ? 'Mock runtime' : catalog.data.runtime}
           </span>
@@ -390,6 +407,7 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
               onSend={() => void onSend()}
               onStop={() => void onStop()}
               running={running}
+              waiting={waiting}
               stopping={cancel.isPending}
               disabled={starting || send.isPending || archived || arc.isPending}
               error={sendError}

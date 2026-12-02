@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * The seven `agent.*` frames the runner writes to the outbox (backend
+ * The eight `agent.*` frames the runner writes to the outbox (backend
  * `agents/application/runner.py`). Every frame carries the session, the run and a per-run `seq`,
  * so a consumer can filter by session and order by seq. Unknown frames are skipped, never thrown.
  */
@@ -15,6 +15,16 @@ const costDelta = z.object({
   currentCents: z.number().nullish(),
   proposedCents: z.number().nullish(),
   deltaCents: z.number(),
+})
+
+/** A durable run stopped for a person: a clarifying question or a destructive approval. */
+const interrupt = frame.extend({
+  type: z.literal('agent.interrupt'),
+  interrupt: z.object({
+    kind: z.enum(['question', 'approval']),
+    prompt: z.string(),
+    options: z.array(z.string()).nullish(),
+  }),
 })
 
 const node = frame.extend({
@@ -69,12 +79,14 @@ export const agentEventSchema = z.discriminatedUnion('type', [
   toolCall,
   toolResult,
   proposal,
+  interrupt,
   done,
   error,
 ])
 
 export type AgentEvent = z.infer<typeof agentEventSchema>
 export type AgentCostDelta = z.infer<typeof costDelta>
+export type AgentInterrupt = Extract<AgentEvent, { type: 'agent.interrupt' }>['interrupt']
 
 /** Parse one realtime frame; `null` for anything that is not a complete `agent.*` event. */
 export function parseAgentEvent(

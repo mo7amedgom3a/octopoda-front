@@ -302,9 +302,33 @@ export type AgentMessageOut = {
         [key: string]: unknown;
     }>;
     /**
+     * Interrupt
+     */
+    interrupt?: {
+        [key: string]: unknown;
+    } | null;
+    /**
      * Createdat
      */
     createdAt: string;
+};
+
+/**
+ * AgentResumeIn
+ */
+export type AgentResumeIn = {
+    /**
+     * Answer
+     *
+     * the answer to the agent's question
+     */
+    answer?: string | null;
+    /**
+     * Approve
+     *
+     * for an approval interrupt: go ahead or not
+     */
+    approve?: boolean | null;
 };
 
 /**
@@ -356,6 +380,14 @@ export type AgentRunOut = {
      */
     outputTokens: number;
     /**
+     * Costmicros
+     */
+    costMicros?: number;
+    /**
+     * Workflowid
+     */
+    workflowId?: string | null;
+    /**
      * Startedat
      */
     startedAt: string;
@@ -380,7 +412,7 @@ export type AgentSendMessageIn = {
     /**
      * Agent
      *
-     * planner | chat (default) | iac | security | cost | reviewer | advisor
+     * planner | chat (default) | iac | security | cost | reviewer | advisor | classifier
      */
     agent?: string | null;
     /**
@@ -886,7 +918,7 @@ export type ChangeSetIn = {
     /**
      * Ops
      */
-    ops: Array<ComponentAddIn | ComponentUpdateIn | ComponentReparentIn | ComponentRemoveIn | EdgeAddIn | EdgeUpdateIn | EdgeRemoveIn | LayoutUpdateIn | VersionCreateIn | EvidenceAttachIn | ProposalResolveIn>;
+    ops: Array<ComponentAddIn | ComponentUpdateIn | ComponentReparentIn | ComponentRetypeIn | ComponentRemoveIn | EdgeAddIn | EdgeUpdateIn | EdgeRemoveIn | LayoutUpdateIn | VersionCreateIn | EvidenceAttachIn | ProposalResolveIn>;
 };
 
 /**
@@ -1376,6 +1408,28 @@ export type ComponentReparentIn = {
      * Parentid
      */
     parentId?: string | null;
+};
+
+/**
+ * ComponentRetypeIn
+ */
+export type ComponentRetypeIn = {
+    /**
+     * Op
+     */
+    op?: 'component.retype';
+    /**
+     * Targetid
+     */
+    targetId: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Previous
+     */
+    previous?: string | null;
 };
 
 /**
@@ -3570,7 +3624,7 @@ export type ProposalIn = {
     /**
      * Ops
      */
-    ops: Array<ComponentAddIn | ComponentUpdateIn | ComponentReparentIn | ComponentRemoveIn | EdgeAddIn | EdgeUpdateIn | EdgeRemoveIn | LayoutUpdateIn | VersionCreateIn | EvidenceAttachIn | ProposalResolveIn>;
+    ops: Array<ComponentAddIn | ComponentUpdateIn | ComponentReparentIn | ComponentRetypeIn | ComponentRemoveIn | EdgeAddIn | EdgeUpdateIn | EdgeRemoveIn | LayoutUpdateIn | VersionCreateIn | EvidenceAttachIn | ProposalResolveIn>;
 };
 
 /**
@@ -8462,6 +8516,38 @@ export type CancelRunV1AgentRunsRunCancelPostResponses = {
 };
 
 export type CancelRunV1AgentRunsRunCancelPostResponse = CancelRunV1AgentRunsRunCancelPostResponses[keyof CancelRunV1AgentRunsRunCancelPostResponses];
+
+export type ResumeRunV1AgentRunsRunResumePostData = {
+    body: AgentResumeIn;
+    path: {
+        /**
+         * Run
+         *
+         * Agent run id (agr_…)
+         */
+        run: string;
+    };
+    query?: never;
+    url: '/v1/agent/runs/{run}/resume';
+};
+
+export type ResumeRunV1AgentRunsRunResumePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ResumeRunV1AgentRunsRunResumePostError = ResumeRunV1AgentRunsRunResumePostErrors[keyof ResumeRunV1AgentRunsRunResumePostErrors];
+
+export type ResumeRunV1AgentRunsRunResumePostResponses = {
+    /**
+     * Successful Response
+     */
+    202: AgentRunOut;
+};
+
+export type ResumeRunV1AgentRunsRunResumePostResponse = ResumeRunV1AgentRunsRunResumePostResponses[keyof ResumeRunV1AgentRunsRunResumePostResponses];
 
 export type McpEndpointV1McpPostData = {
     body?: never;
