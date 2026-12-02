@@ -1,7 +1,25 @@
 # Octopoda Studio (frontend)
 
-React 19 + TypeScript + Vite, TanStack Router/Query, Zustand, shadcn/ui + Tailwind v4,
-React Flow + ELK, Monaco, xterm.js.
+React 19 + TypeScript + Vite, TanStack Router/Query, Zustand, Tailwind v4, React Flow + ELK,
+Monaco, xterm.js.
+
+**Implemented (1 Dec 2026):** dev sign-in → projects → architectures → canvas (graph store, realtime,
+optimistic change sets, evidence badges) → `.octo` editor → inspector/record → proposals → Terraform
+import → agent chat (streamed runs, proposal card, question with sources) → evidence (scans,
+findings, waivers, one-click fixes, cost + what-if). FE-09/11/12/13/14/15/16 remain.
+
+**Agent chat (FE-07):** `src/features/agent/` owns the stream: a zod contract for the `agent.*`
+frames, a pure reducer (`lib/stream.ts`), a Zustand store of live runs, and the `/agent` page +
+studio panel tab. Server state (transcript, runs, catalog) is TanStack Query; a finished run
+refetches the transcript and drops its live copy. Replies render through `shared/ui/markdown.tsx`
+(no raw HTML, no images). `/agent?session=ses_…` makes a chat shareable; the last chat per
+architecture is remembered in `localStorage`.
+
+**Evidence (FE-08):** `src/features/evidence/` owns `/evidence`: findings cursor-paged and filtered
+by severity, a finding sheet with waive/revoke and fix→proposal, live scan progress (no polling;
+`job.progress` / `run.finished` invalidate the queries), artifacts, the stored cost estimate and a
+what-if profile. The canvas badges come from `services/evidence-badges.ts` (latest findings + the
+latest estimate folded per component), so `GET /view` stays unchanged.
 
 ## Run
 

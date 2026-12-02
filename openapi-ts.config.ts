@@ -8,7 +8,13 @@ export default defineConfig({
   plugins: [
     '@hey-api/client-fetch',
     '@hey-api/typescript',
-    { name: 'zod' },
+    {
+      name: 'zod',
+      // Request validators are off: the generated client hands them a `Headers` instance, so every
+      // required-header operation (change sets, imports, agent messages) failed validation before
+      // the request was sent. Response validators stay on; the generated types guard the body.
+      $resolvers: { validator: { request: () => null } },
+    },
     { name: '@hey-api/sdk', validator: true },
     '@tanstack/react-query',
   ],

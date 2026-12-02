@@ -7,6 +7,8 @@ dist-ssr
 !.env.example
 coverage
 *.tsbuildinfo
+test-results
+playwright-report
 .DS_Store
 .idea
 .vscode/*

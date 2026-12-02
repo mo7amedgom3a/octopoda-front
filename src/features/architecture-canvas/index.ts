@@ -1,2 +1,4 @@
-// Read-only architecture canvas (React Flow sub-flows + ELK layout). — Public API of this feature. Other code imports only from here.
-export {}
+export { architectureQuery, catalogQuery, viewQuery } from './api/queries'
+export { ArchitectureCanvas } from './components/ArchitectureCanvas'
+export { StudioHeader } from './components/StudioHeader'
+export { StudioPanel } from './components/StudioPanel'

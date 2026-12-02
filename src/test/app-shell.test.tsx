@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 
 import { ApiStatus } from '@/components/layout/ApiStatus'
+import { TooltipProvider } from '@/shared/ui/tooltip'
 
 describe('ApiStatus', () => {
   it('shows a pending status before the health check resolves', () => {
@@ -11,9 +12,12 @@ describe('ApiStatus', () => {
     )
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <ApiStatus />
+        <TooltipProvider>
+          <ApiStatus />
+        </TooltipProvider>
       </QueryClientProvider>,
     )
-    expect(screen.getByRole('status')).toHaveTextContent('Checking API')
+    expect(screen.getByRole('status')).toHaveAccessibleName('Checking API…')
+    vi.unstubAllGlobals()
   })
 })

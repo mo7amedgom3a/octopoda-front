@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './../routes/__root'
 import { Route as IndexRouteImport } from './../routes/index'
+import { Route as DesignRouteImport } from './../routes/design'
 import { Route as ArchitecturesArchitectureIdRouteRouteImport } from './../routes/architectures/$architectureId/route'
 import { Route as ProjectsProjectIdRouteImport } from './../routes/projects/$projectId'
 import { Route as ArchitecturesArchitectureIdIndexRouteImport } from './../routes/architectures/$architectureId/index'
@@ -17,6 +18,7 @@ import { Route as ArchitecturesArchitectureIdAgentRouteImport } from './../route
 import { Route as ArchitecturesArchitectureIdCodeRouteImport } from './../routes/architectures/$architectureId/code'
 import { Route as ArchitecturesArchitectureIdEvidenceRouteImport } from './../routes/architectures/$architectureId/evidence'
 import { Route as ArchitecturesArchitectureIdImportsRouteImport } from './../routes/architectures/$architectureId/imports'
+import { Route as ArchitecturesArchitectureIdProposalsRouteImport } from './../routes/architectures/$architectureId/proposals'
 import { Route as ArchitecturesArchitectureIdSyncHealthRouteImport } from './../routes/architectures/$architectureId/sync-health'
 import { Route as ArchitecturesArchitectureIdVersionsRouteImport } from './../routes/architectures/$architectureId/versions'
 import { Route as ArchitecturesArchitectureIdComponentsComponentIdRouteImport } from './../routes/architectures/$architectureId/components/$componentId'
@@ -24,6 +26,11 @@ import { Route as ArchitecturesArchitectureIdComponentsComponentIdRouteImport } 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DesignRoute = DesignRouteImport.update({
+  id: '/design',
+  path: '/design',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArchitecturesArchitectureIdRouteRoute =
@@ -67,6 +74,12 @@ const ArchitecturesArchitectureIdImportsRoute =
     path: '/imports',
     getParentRoute: () => ArchitecturesArchitectureIdRouteRoute,
   } as any)
+const ArchitecturesArchitectureIdProposalsRoute =
+  ArchitecturesArchitectureIdProposalsRouteImport.update({
+    id: '/proposals',
+    path: '/proposals',
+    getParentRoute: () => ArchitecturesArchitectureIdRouteRoute,
+  } as any)
 const ArchitecturesArchitectureIdSyncHealthRoute =
   ArchitecturesArchitectureIdSyncHealthRouteImport.update({
     id: '/sync-health',
@@ -88,12 +101,14 @@ const ArchitecturesArchitectureIdComponentsComponentIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/design': typeof DesignRoute
   '/architectures/$architectureId': typeof ArchitecturesArchitectureIdRouteRouteWithChildren
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/architectures/$architectureId/agent': typeof ArchitecturesArchitectureIdAgentRoute
   '/architectures/$architectureId/code': typeof ArchitecturesArchitectureIdCodeRoute
   '/architectures/$architectureId/evidence': typeof ArchitecturesArchitectureIdEvidenceRoute
   '/architectures/$architectureId/imports': typeof ArchitecturesArchitectureIdImportsRoute
+  '/architectures/$architectureId/proposals': typeof ArchitecturesArchitectureIdProposalsRoute
   '/architectures/$architectureId/sync-health': typeof ArchitecturesArchitectureIdSyncHealthRoute
   '/architectures/$architectureId/versions': typeof ArchitecturesArchitectureIdVersionsRoute
   '/architectures/$architectureId/': typeof ArchitecturesArchitectureIdIndexRoute
@@ -101,11 +116,13 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/design': typeof DesignRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/architectures/$architectureId/agent': typeof ArchitecturesArchitectureIdAgentRoute
   '/architectures/$architectureId/code': typeof ArchitecturesArchitectureIdCodeRoute
   '/architectures/$architectureId/evidence': typeof ArchitecturesArchitectureIdEvidenceRoute
   '/architectures/$architectureId/imports': typeof ArchitecturesArchitectureIdImportsRoute
+  '/architectures/$architectureId/proposals': typeof ArchitecturesArchitectureIdProposalsRoute
   '/architectures/$architectureId/sync-health': typeof ArchitecturesArchitectureIdSyncHealthRoute
   '/architectures/$architectureId/versions': typeof ArchitecturesArchitectureIdVersionsRoute
   '/architectures/$architectureId': typeof ArchitecturesArchitectureIdIndexRoute
@@ -114,12 +131,14 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/design': typeof DesignRoute
   '/architectures/$architectureId': typeof ArchitecturesArchitectureIdRouteRouteWithChildren
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/architectures/$architectureId/agent': typeof ArchitecturesArchitectureIdAgentRoute
   '/architectures/$architectureId/code': typeof ArchitecturesArchitectureIdCodeRoute
   '/architectures/$architectureId/evidence': typeof ArchitecturesArchitectureIdEvidenceRoute
   '/architectures/$architectureId/imports': typeof ArchitecturesArchitectureIdImportsRoute
+  '/architectures/$architectureId/proposals': typeof ArchitecturesArchitectureIdProposalsRoute
   '/architectures/$architectureId/sync-health': typeof ArchitecturesArchitectureIdSyncHealthRoute
   '/architectures/$architectureId/versions': typeof ArchitecturesArchitectureIdVersionsRoute
   '/architectures/$architectureId/': typeof ArchitecturesArchitectureIdIndexRoute
@@ -129,12 +148,14 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/design'
     | '/architectures/$architectureId'
     | '/projects/$projectId'
     | '/architectures/$architectureId/agent'
     | '/architectures/$architectureId/code'
     | '/architectures/$architectureId/evidence'
     | '/architectures/$architectureId/imports'
+    | '/architectures/$architectureId/proposals'
     | '/architectures/$architectureId/sync-health'
     | '/architectures/$architectureId/versions'
     | '/architectures/$architectureId/'
@@ -142,11 +163,13 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/design'
     | '/projects/$projectId'
     | '/architectures/$architectureId/agent'
     | '/architectures/$architectureId/code'
     | '/architectures/$architectureId/evidence'
     | '/architectures/$architectureId/imports'
+    | '/architectures/$architectureId/proposals'
     | '/architectures/$architectureId/sync-health'
     | '/architectures/$architectureId/versions'
     | '/architectures/$architectureId'
@@ -154,12 +177,14 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/design'
     | '/architectures/$architectureId'
     | '/projects/$projectId'
     | '/architectures/$architectureId/agent'
     | '/architectures/$architectureId/code'
     | '/architectures/$architectureId/evidence'
     | '/architectures/$architectureId/imports'
+    | '/architectures/$architectureId/proposals'
     | '/architectures/$architectureId/sync-health'
     | '/architectures/$architectureId/versions'
     | '/architectures/$architectureId/'
@@ -168,6 +193,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DesignRoute: typeof DesignRoute
   ArchitecturesArchitectureIdRouteRoute: typeof ArchitecturesArchitectureIdRouteRouteWithChildren
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
 }
@@ -179,6 +205,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/design': {
+      id: '/design'
+      path: '/design'
+      fullPath: '/design'
+      preLoaderRoute: typeof DesignRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/architectures/$architectureId': {
@@ -230,6 +263,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArchitecturesArchitectureIdImportsRouteImport
       parentRoute: typeof ArchitecturesArchitectureIdRouteRoute
     }
+    '/architectures/$architectureId/proposals': {
+      id: '/architectures/$architectureId/proposals'
+      path: '/proposals'
+      fullPath: '/architectures/$architectureId/proposals'
+      preLoaderRoute: typeof ArchitecturesArchitectureIdProposalsRouteImport
+      parentRoute: typeof ArchitecturesArchitectureIdRouteRoute
+    }
     '/architectures/$architectureId/sync-health': {
       id: '/architectures/$architectureId/sync-health'
       path: '/sync-health'
@@ -259,6 +299,7 @@ interface ArchitecturesArchitectureIdRouteRouteChildren {
   ArchitecturesArchitectureIdCodeRoute: typeof ArchitecturesArchitectureIdCodeRoute
   ArchitecturesArchitectureIdEvidenceRoute: typeof ArchitecturesArchitectureIdEvidenceRoute
   ArchitecturesArchitectureIdImportsRoute: typeof ArchitecturesArchitectureIdImportsRoute
+  ArchitecturesArchitectureIdProposalsRoute: typeof ArchitecturesArchitectureIdProposalsRoute
   ArchitecturesArchitectureIdSyncHealthRoute: typeof ArchitecturesArchitectureIdSyncHealthRoute
   ArchitecturesArchitectureIdVersionsRoute: typeof ArchitecturesArchitectureIdVersionsRoute
   ArchitecturesArchitectureIdIndexRoute: typeof ArchitecturesArchitectureIdIndexRoute
@@ -274,6 +315,8 @@ const ArchitecturesArchitectureIdRouteRouteChildren: ArchitecturesArchitectureId
       ArchitecturesArchitectureIdEvidenceRoute,
     ArchitecturesArchitectureIdImportsRoute:
       ArchitecturesArchitectureIdImportsRoute,
+    ArchitecturesArchitectureIdProposalsRoute:
+      ArchitecturesArchitectureIdProposalsRoute,
     ArchitecturesArchitectureIdSyncHealthRoute:
       ArchitecturesArchitectureIdSyncHealthRoute,
     ArchitecturesArchitectureIdVersionsRoute:
@@ -291,6 +334,7 @@ const ArchitecturesArchitectureIdRouteRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DesignRoute: DesignRoute,
   ArchitecturesArchitectureIdRouteRoute:
     ArchitecturesArchitectureIdRouteRouteWithChildren,
   ProjectsProjectIdRoute: ProjectsProjectIdRoute,

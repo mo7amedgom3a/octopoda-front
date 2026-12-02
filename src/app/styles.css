@@ -1,12 +1,273 @@
+/*
+ * Octopoda design tokens (Tailwind 4).
+ *
+ * Drop-in for octopoda-front/src/app/styles.css: keeps the shadcn variable names
+ * (background, card, primary, …) and adds Octopoda's semantic groups.
+ * Rules: README.md §4–6. Color is semantic only; never use it without an icon or label.
+ *
+ * Every semantic color has three roles:
+ *   -solid  dots, borders, icons, canvas strokes
+ *   -bg     tinted background (chips, rows, ghost fills)
+ *   -fg     text on -bg (WCAG AA on -bg in both themes)
+ */
+
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
 
+/* ------------------------------------------------------------------------------------------ */
+/* Light (warm paper)                                                                          */
+/* ------------------------------------------------------------------------------------------ */
+:root {
+  color-scheme: light;
+
+  /* Neutrals: warm, low-chroma */
+  --canvas: oklch(0.995 0.004 85); /* #fffdf9 page + canvas background */
+  --surface: oklch(1 0 0); /* cards, panels, nodes */
+  --sunken: oklch(0.972 0.005 85); /* inputs, table stripes, containers */
+  --muted: oklch(0.948 0.007 85); /* hover, inactive tabs */
+  --border: oklch(0.918 0.009 85);
+  --border-strong: oklch(0.86 0.012 85);
+  --ink: oklch(0.21 0.005 70); /* primary text */
+  --ink-2: oklch(0.44 0.007 80); /* secondary text */
+  --ink-3: oklch(0.55 0.008 80); /* metadata, timestamps */
+  --ink-4: oklch(0.7 0.01 80); /* placeholders, disabled */
+  --highlight: oklch(0.965 0.05 95); /* #fef3c7 warm wash: search hits, callouts */
+
+  /* Semantic hues */
+  --green-solid: oklch(0.62 0.16 150);
+  --green-bg: oklch(0.96 0.04 150);
+  --green-fg: oklch(0.4 0.11 150);
+  --amber-solid: oklch(0.75 0.15 75);
+  --amber-bg: oklch(0.96 0.05 85);
+  --amber-fg: oklch(0.47 0.11 60);
+  --orange-solid: oklch(0.68 0.17 50);
+  --orange-bg: oklch(0.95 0.04 55);
+  --orange-fg: oklch(0.48 0.14 45);
+  --red-solid: oklch(0.6 0.21 27);
+  --red-bg: oklch(0.95 0.03 25);
+  --red-fg: oklch(0.45 0.17 27);
+  --blue-solid: oklch(0.6 0.13 250);
+  --blue-bg: oklch(0.95 0.025 250);
+  --blue-fg: oklch(0.42 0.11 255);
+  --violet-solid: oklch(0.58 0.15 295);
+  --violet-bg: oklch(0.95 0.03 295);
+  --violet-fg: oklch(0.42 0.13 295);
+  --teal-solid: oklch(0.62 0.1 195);
+  --teal-bg: oklch(0.95 0.025 195);
+  --teal-fg: oklch(0.42 0.08 200);
+  --pink-solid: oklch(0.62 0.17 350);
+  --pink-bg: oklch(0.95 0.03 350);
+  --pink-fg: oklch(0.45 0.14 350);
+  --slate-solid: oklch(0.62 0.01 80);
+  --slate-bg: oklch(0.955 0.006 85);
+  --slate-fg: oklch(0.44 0.007 80);
+
+  --primary-foreground: oklch(0.985 0.003 85);
+
+  /* Shape, depth, motion */
+  --radius: 0.625rem; /* 10px cards; controls use --radius-sm (6px) */
+  --node-radius: 0.75rem;
+  --container-radius: 0.875rem;
+  --elev-1: 0 1px 2px oklch(0.2 0.01 70 / 0.06);
+  --elev-2: 0 4px 12px oklch(0.2 0.01 70 / 0.08), 0 1px 2px oklch(0.2 0.01 70 / 0.05);
+  --elev-3: 0 12px 32px oklch(0.2 0.01 70 / 0.14), 0 2px 6px oklch(0.2 0.01 70 / 0.06);
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Dark (warm graphite)                                                                        */
+/* ------------------------------------------------------------------------------------------ */
+.dark {
+  color-scheme: dark;
+
+  --canvas: oklch(0.17 0.004 70);
+  --surface: oklch(0.205 0.005 70);
+  --sunken: oklch(0.235 0.005 70);
+  --muted: oklch(0.26 0.006 70);
+  --border: oklch(1 0 0 / 9%);
+  --border-strong: oklch(1 0 0 / 16%);
+  --ink: oklch(0.96 0.004 85);
+  --ink-2: oklch(0.78 0.006 80);
+  --ink-3: oklch(0.64 0.008 80);
+  --ink-4: oklch(0.5 0.008 80);
+  --highlight: oklch(0.85 0.12 95 / 0.18);
+
+  --green-solid: oklch(0.72 0.16 150);
+  --green-bg: oklch(0.72 0.16 150 / 0.16);
+  --green-fg: oklch(0.84 0.12 150);
+  --amber-solid: oklch(0.8 0.15 80);
+  --amber-bg: oklch(0.8 0.15 80 / 0.16);
+  --amber-fg: oklch(0.87 0.11 85);
+  --orange-solid: oklch(0.74 0.16 50);
+  --orange-bg: oklch(0.74 0.16 50 / 0.16);
+  --orange-fg: oklch(0.85 0.11 55);
+  --red-solid: oklch(0.68 0.2 25);
+  --red-bg: oklch(0.68 0.2 25 / 0.16);
+  --red-fg: oklch(0.82 0.12 25);
+  --blue-solid: oklch(0.7 0.13 250);
+  --blue-bg: oklch(0.7 0.13 250 / 0.16);
+  --blue-fg: oklch(0.84 0.08 250);
+  --violet-solid: oklch(0.7 0.14 295);
+  --violet-bg: oklch(0.7 0.14 295 / 0.16);
+  --violet-fg: oklch(0.84 0.09 295);
+  --teal-solid: oklch(0.72 0.1 195);
+  --teal-bg: oklch(0.72 0.1 195 / 0.16);
+  --teal-fg: oklch(0.85 0.07 195);
+  --pink-solid: oklch(0.72 0.16 350);
+  --pink-bg: oklch(0.72 0.16 350 / 0.16);
+  --pink-fg: oklch(0.85 0.1 350);
+  --slate-solid: oklch(0.6 0.01 80);
+  --slate-bg: oklch(1 0 0 / 6%);
+  --slate-fg: oklch(0.78 0.006 80);
+
+  --primary-foreground: oklch(0.17 0.004 70);
+
+  --elev-1: 0 1px 2px oklch(0 0 0 / 0.3);
+  --elev-2: 0 4px 12px oklch(0 0 0 / 0.35), 0 1px 2px oklch(0 0 0 / 0.25);
+  --elev-3: 0 12px 32px oklch(0 0 0 / 0.5), 0 2px 6px oklch(0 0 0 / 0.3);
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Semantic groups: one mapping, both themes. Components read only these names.                */
+/* ------------------------------------------------------------------------------------------ */
+:root,
+.dark {
+  /* shadcn roles (mapped onto the neutrals; declared on .dark too so a nested .dark subtree re-resolves them) */
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink); /* the one filled button per view */
+  --secondary: var(--muted);
+  --secondary-foreground: var(--ink);
+  --muted-foreground: var(--ink-3);
+  --accent: var(--muted);
+  --accent-foreground: var(--ink);
+  --destructive: var(--red-solid);
+  --input: var(--border);
+  --ring: var(--blue-solid);
+  --sidebar: var(--sunken);
+  --sidebar-foreground: var(--ink);
+  --sidebar-border: var(--border);
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: var(--ink);
+
+  /* Diff: proposal overlay, version diff, .octo preview */
+  --diff-added: var(--green-solid);
+  --diff-added-bg: var(--green-bg);
+  --diff-added-fg: var(--green-fg);
+  --diff-changed: var(--amber-solid);
+  --diff-changed-bg: var(--amber-bg);
+  --diff-changed-fg: var(--amber-fg);
+  --diff-removed: var(--red-solid);
+  --diff-removed-bg: var(--red-bg);
+  --diff-removed-fg: var(--red-fg);
+  --diff-ghost-opacity: 0.6; /* + dashed 1.5px outline on ghost nodes */
+
+  /* Severity: findings, badges, verdict */
+  --sev-critical: var(--red-solid);
+  --sev-critical-bg: var(--red-bg);
+  --sev-critical-fg: var(--red-fg);
+  --sev-high: var(--orange-solid);
+  --sev-high-bg: var(--orange-bg);
+  --sev-high-fg: var(--orange-fg);
+  --sev-medium: var(--amber-solid);
+  --sev-medium-bg: var(--amber-bg);
+  --sev-medium-fg: var(--amber-fg);
+  --sev-low: var(--blue-solid);
+  --sev-low-bg: var(--blue-bg);
+  --sev-low-fg: var(--blue-fg);
+  --sev-info: var(--slate-solid);
+  --sev-info-bg: var(--slate-bg);
+  --sev-info-fg: var(--slate-fg);
+
+  /* Verdict (PR comment, git sync, reviewer) */
+  --verdict-pass: var(--green-solid);
+  --verdict-warn: var(--amber-solid);
+  --verdict-fail: var(--red-solid);
+
+  /* Sync status */
+  --sync-healthy: var(--green-solid);
+  --sync-degraded: var(--amber-solid);
+  --sync-stale: var(--orange-solid);
+  --sync-error: var(--red-solid);
+  --sync-idle: var(--slate-solid);
+
+  /* Provenance (where a change came from) */
+  --src-canvas: var(--slate-solid);
+  --src-dsl: var(--blue-solid);
+  --src-agent: var(--violet-solid);
+  --src-mcp: var(--teal-solid);
+  --src-import: var(--orange-solid);
+  --src-restore: var(--amber-solid);
+  --src-fix: var(--green-solid);
+
+  /* Kind category: a 3px accent bar on canvas nodes and palette groups only */
+  --cat-compute: var(--orange-solid);
+  --cat-network: var(--violet-solid);
+  --cat-data: var(--blue-solid);
+  --cat-messaging: var(--pink-solid);
+  --cat-security: var(--red-solid);
+  --cat-observability: var(--teal-solid);
+  --cat-generic: var(--slate-solid);
+
+  /* Canvas */
+  --canvas-bg: var(--canvas);
+  --canvas-dot: var(--border-strong); /* 1px dots, 16px grid */
+  --node-bg: var(--surface);
+  --node-border: var(--border);
+  --node-selected: var(--ink); /* 2px ring */
+  --container-bg: color-mix(in oklch, var(--sunken) 70%, transparent);
+  --container-border: var(--border-strong); /* dashed for subnets, solid for VPCs */
+  --drop-ok: var(--green-solid);
+  --drop-invalid: var(--red-solid);
+  --edge: var(--ink-3);
+  --edge-selected: var(--ink);
+  /* Edge patterns by intent family (stroke-dasharray) */
+  --edge-dash-data: none; /* reads_from, writes_to, reads_writes */
+  --edge-dash-event: 6 4; /* triggers, publishes_to, subscribes_to */
+  --edge-dash-route: none; /* routes_to, invokes (+ arrow) */
+  --edge-dash-security: 2 3; /* secured_by */
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Tailwind theme mapping: bg-surface, text-ink-2, bg-diff-added-bg, border-sev-high, …       */
+/* ------------------------------------------------------------------------------------------ */
 @theme inline {
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
 
+  /* Type scale (README §5). Studio default = sm, pages = base. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-md: 1rem;
+  --text-md--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.75rem;
+  --text-xl--line-height: 2.125rem;
+
+  /* Neutrals */
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-border-strong: var(--border-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-highlight: var(--highlight);
+
+  /* shadcn roles */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -31,63 +292,78 @@
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-}
+  /* Semantic */
+  --color-diff-added: var(--diff-added);
+  --color-diff-added-bg: var(--diff-added-bg);
+  --color-diff-added-fg: var(--diff-added-fg);
+  --color-diff-changed: var(--diff-changed);
+  --color-diff-changed-bg: var(--diff-changed-bg);
+  --color-diff-changed-fg: var(--diff-changed-fg);
+  --color-diff-removed: var(--diff-removed);
+  --color-diff-removed-bg: var(--diff-removed-bg);
+  --color-diff-removed-fg: var(--diff-removed-fg);
+  --color-sev-critical: var(--sev-critical);
+  --color-sev-critical-bg: var(--sev-critical-bg);
+  --color-sev-critical-fg: var(--sev-critical-fg);
+  --color-sev-high: var(--sev-high);
+  --color-sev-high-bg: var(--sev-high-bg);
+  --color-sev-high-fg: var(--sev-high-fg);
+  --color-sev-medium: var(--sev-medium);
+  --color-sev-medium-bg: var(--sev-medium-bg);
+  --color-sev-medium-fg: var(--sev-medium-fg);
+  --color-sev-low: var(--sev-low);
+  --color-sev-low-bg: var(--sev-low-bg);
+  --color-sev-low-fg: var(--sev-low-fg);
+  --color-sev-info: var(--sev-info);
+  --color-sev-info-bg: var(--sev-info-bg);
+  --color-sev-info-fg: var(--sev-info-fg);
+  --color-verdict-pass: var(--verdict-pass);
+  --color-verdict-warn: var(--verdict-warn);
+  --color-verdict-fail: var(--verdict-fail);
+  --color-sync-healthy: var(--sync-healthy);
+  --color-sync-degraded: var(--sync-degraded);
+  --color-sync-stale: var(--sync-stale);
+  --color-sync-error: var(--sync-error);
+  --color-sync-idle: var(--sync-idle);
+  --color-src-canvas: var(--src-canvas);
+  --color-src-dsl: var(--src-dsl);
+  --color-src-agent: var(--src-agent);
+  --color-src-mcp: var(--src-mcp);
+  --color-src-import: var(--src-import);
+  --color-src-restore: var(--src-restore);
+  --color-src-fix: var(--src-fix);
+  --color-cat-compute: var(--cat-compute);
+  --color-cat-network: var(--cat-network);
+  --color-cat-data: var(--cat-data);
+  --color-cat-messaging: var(--cat-messaging);
+  --color-cat-security: var(--cat-security);
+  --color-cat-observability: var(--cat-observability);
+  --color-cat-generic: var(--cat-generic);
+  --color-node: var(--node-bg);
+  --color-node-border: var(--node-border);
+  --color-node-selected: var(--node-selected);
+  --color-container: var(--container-bg);
+  --color-container-border: var(--container-border);
+  --color-edge: var(--edge);
+  --color-edge-selected: var(--edge-selected);
 
-:root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-}
+  /* Radius */
+  --radius-sm: calc(var(--radius) - 4px); /* 6px controls, inputs */
+  --radius-md: calc(var(--radius) - 2px); /* 8px menus */
+  --radius-lg: var(--radius); /* 10px cards, panels */
+  --radius-xl: calc(var(--radius) + 4px); /* 14px dialogs */
+  --radius-node: var(--node-radius);
+  --radius-container: var(--container-radius);
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
+  /* Elevation (floating layers only) */
+  --shadow-1: var(--elev-1);
+  --shadow-2: var(--elev-2);
+  --shadow-3: var(--elev-3);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 120ms; /* hover, press */
+  --duration-base: 200ms; /* panels, ghost-diff fade */
 }
 
 @layer base {
@@ -101,5 +377,65 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: 'ss01', 'cv11';
   }
+  code,
+  kbd,
+  pre,
+  .font-mono {
+    font-variant-ligatures: none;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Canvas (React Flow) on Octopoda tokens                                                       */
+/* ------------------------------------------------------------------------------------------ */
+.octo-canvas {
+  --xy-background-color: var(--canvas-bg);
+  --xy-edge-stroke: var(--edge);
+  --xy-edge-stroke-selected: var(--edge-selected);
+  --xy-connectionline-stroke: var(--ink-3);
+  --xy-selection-background-color: color-mix(in oklch, var(--blue-solid) 8%, transparent);
+  --xy-selection-border: 1px solid color-mix(in oklch, var(--blue-solid) 60%, transparent);
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-background-color-hover: var(--muted);
+  --xy-controls-button-color: var(--ink-2);
+  --xy-controls-button-color-hover: var(--ink);
+  --xy-controls-button-border-color: var(--border);
+  --xy-controls-box-shadow: var(--elev-1);
+  --xy-handle-background-color: var(--ink-3);
+  --xy-handle-border-color: var(--surface);
+  font-family: inherit;
+}
+.octo-canvas .react-flow__node {
+  font: inherit;
+}
+.octo-canvas .react-flow__node.dragging {
+  cursor: grabbing;
+}
+.octo-canvas .react-flow__node.dragging > div {
+  box-shadow: var(--elev-2);
+}
+.octo-canvas .react-flow__controls {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.octo-canvas .react-flow__attribution {
+  background: transparent;
+  color: var(--ink-4);
+}
+.octo-canvas .react-flow__attribution a {
+  color: inherit;
 }

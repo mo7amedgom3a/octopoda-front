@@ -1,2 +1,10 @@
-// Component record / inspector: config, provenance, evidence, history. — Public API of this feature. Other code imports only from here.
-export {}
+export { componentRecordQuery } from './api/queries'
+export type { ComponentRecord as ComponentRecordData } from './api/schema'
+export { ComponentRecord } from './components/ComponentRecord'
+export {
+  describeProvenance,
+  editsOf,
+  fieldHistory,
+  pathLabel,
+  provenanceSource,
+} from './provenance'

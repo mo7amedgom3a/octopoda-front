@@ -1,2 +1,7 @@
-// API layer: endpoint calls for this feature (wraps the generated client, Zod-validated).
-export {}
+// API layer: the generated client wrapped in query/mutation helpers.
+export { agentSessionQuery, agentsQuery } from './queries'
+export {
+  useCancelAgentRun,
+  useSendAgentMessage,
+  useStartAgentSession,
+} from './mutations'

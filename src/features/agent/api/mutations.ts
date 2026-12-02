@@ -1,0 +1,64 @@
+import { useMutation } from '@tanstack/react-query'
+
+import { useIntentKey } from '@/shared/api/idempotency'
+import {
+  cancelRunV1AgentRunsRunCancelPost,
+  sendMessageV1AgentSessionsSessionMessagesPost,
+  startSessionV1ProjectsProjectAgentSessionsPost,
+  unwrap,
+} from '@/shared/api/sdk'
+
+/** One chat per architecture, created lazily on the first message (engineer+). */
+export function useStartAgentSession(projectId: string | undefined, arcId: string) {
+  return useMutation({
+    mutationFn: async (title?: string) => {
+      if (!projectId) throw new Error('The project is still loading. Try again in a moment.')
+      return unwrap(
+        startSessionV1ProjectsProjectAgentSessionsPost({
+          path: { project: projectId },
+          body: { architectureId: arcId, title: title?.slice(0, 200) || undefined, client: 'studio' },
+          throwOnError: true,
+        }),
+      )
+    },
+  })
+}
+
+/**
+ * Send a turn (202). The `Idempotency-Key` is one per message and survives a retry; `resetIntent`
+ * is called when the person edits the draft or picks another agent, so the next send is a new intent.
+ * The session id is an argument, not a hook closure: the first message creates the chat and sends in
+ * the same click.
+ */
+export function useSendAgentMessage() {
+  const intent = useIntentKey()
+  const mutation = useMutation({
+    mutationFn: async (args: {
+      sessionId: string
+      text: string
+      agent: string
+      context?: Record<string, unknown>
+    }) => {
+      return unwrap(
+        sendMessageV1AgentSessionsSessionMessagesPost({
+          path: { session: args.sessionId },
+          body: { text: args.text, agent: args.agent, context: args.context },
+          headers: intent.headers(),
+          throwOnError: true,
+        }),
+      )
+    },
+    onSuccess: () => intent.reset(),
+  })
+  return { ...mutation, resetIntent: intent.reset }
+}
+
+/** Stops the run at its next checkpoint; `agent.done` closes it with `status: "cancelled"`. */
+export function useCancelAgentRun() {
+  return useMutation({
+    mutationFn: (runId: string) =>
+      unwrap(
+        cancelRunV1AgentRunsRunCancelPost({ path: { run: runId }, throwOnError: true }),
+      ),
+  })
+}

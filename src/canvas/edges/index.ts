@@ -1,2 +1,3 @@
-// edgeTypes map for React Flow.
-export {}
+import { IntentEdge } from './IntentEdge'
+
+export const edgeTypes = { intent: IntentEdge }

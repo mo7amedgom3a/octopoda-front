@@ -1,2 +1,15 @@
-// Agent chat streaming proposals (agent.stream). — Public API of this feature. Other code imports only from here.
-export {}
+// Agent chat (FE-07). Public API of this feature; other code imports only from here.
+export { AgentPanel } from './components/AgentPanel'
+export { AgentChatScreen } from './components/AgentChatScreen'
+export { useAgentStream } from './hooks/useAgentStream'
+// Pure stream/store helpers, unit-tested directly (the reducer has no React in it).
+export { applyRunEvent, hydratedRun } from './lib/stream'
+export {
+  forgetLastSession,
+  readLastSession,
+  rememberLastSession,
+} from './lib/session-storage'
+export { parseAgentEvent } from './schemas/events'
+export type { AgentEvent } from './schemas/events'
+export type { LiveRun, PendingTurn, RunPart } from './types'
+export { selectActiveRun, useAgentStore } from './store'

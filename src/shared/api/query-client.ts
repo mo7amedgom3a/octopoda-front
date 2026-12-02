@@ -1,14 +1,16 @@
 import { QueryClient } from '@tanstack/react-query'
 
-import { ApiError } from './http-client'
+import { isApiError } from './errors'
 
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
       refetchOnWindowFocus: false,
+      // Never retry a 4xx: the answer won't change. Retry network errors and 5xx twice.
       retry: (failureCount, error) =>
-        !(error instanceof ApiError && error.status < 500) && failureCount < 2,
+        !(isApiError(error) && error.status >= 400 && error.status < 500) && failureCount < 2,
     },
+    mutations: { retry: false },
   },
 })

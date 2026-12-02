@@ -1,2 +1,4 @@
-// .octo editor (Monaco language, diagnostics, diff editor). — Public API of this feature. Other code imports only from here.
-export {}
+export { merge3, type MergeConflict, type MergeResult } from './lib/merge'
+export { cursorContext, firstChangedLine, handlesIn, intentsFor, kindIndex } from './lib/context'
+export type { OctoLanguage } from './api/language'
+export { CodeView } from './components/CodeView'

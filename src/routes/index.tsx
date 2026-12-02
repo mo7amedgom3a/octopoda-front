@@ -1,9 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { PagePlaceholder } from '@/components/layout'
+import { ProjectsScreen } from '@/features/workspace'
 
 export const Route = createFileRoute('/')({
-  component: () => (
-    <PagePlaceholder title="Projects" description="Organizations, projects and architectures." />
-  ),
+  component: ProjectsScreen,
 })
