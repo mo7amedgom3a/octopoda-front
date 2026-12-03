@@ -10,18 +10,27 @@
 
 import { Route as rootRouteImport } from './../routes/__root'
 import { Route as IndexRouteImport } from './../routes/index'
+import { Route as ActivityRouteImport } from './../routes/activity'
+import { Route as CostRouteImport } from './../routes/cost'
 import { Route as DesignRouteImport } from './../routes/design'
+import { Route as SecurityRouteImport } from './../routes/security'
+import { Route as ArchitecturesIndexRouteImport } from './../routes/architectures/index'
 import { Route as ArchitecturesArchitectureIdRouteRouteImport } from './../routes/architectures/$architectureId/route'
+import { Route as ProjectsIndexRouteImport } from './../routes/projects/index'
 import { Route as ProjectsProjectIdRouteImport } from './../routes/projects/$projectId'
 import { Route as ArchitecturesArchitectureIdIndexRouteImport } from './../routes/architectures/$architectureId/index'
 import { Route as ArchitecturesArchitectureIdAgentRouteImport } from './../routes/architectures/$architectureId/agent'
 import { Route as ArchitecturesArchitectureIdCodeRouteImport } from './../routes/architectures/$architectureId/code'
+import { Route as ArchitecturesArchitectureIdCostRouteImport } from './../routes/architectures/$architectureId/cost'
 import { Route as ArchitecturesArchitectureIdEvidenceRouteImport } from './../routes/architectures/$architectureId/evidence'
 import { Route as ArchitecturesArchitectureIdImportsRouteImport } from './../routes/architectures/$architectureId/imports'
+import { Route as ArchitecturesArchitectureIdOverviewRouteImport } from './../routes/architectures/$architectureId/overview'
 import { Route as ArchitecturesArchitectureIdProposalsRouteImport } from './../routes/architectures/$architectureId/proposals'
 import { Route as ArchitecturesArchitectureIdSyncHealthRouteImport } from './../routes/architectures/$architectureId/sync-health'
+import { Route as ArchitecturesArchitectureIdTerminalRouteImport } from './../routes/architectures/$architectureId/terminal'
 import { Route as ArchitecturesArchitectureIdTerraformRouteImport } from './../routes/architectures/$architectureId/terraform'
 import { Route as ArchitecturesArchitectureIdVersionsRouteImport } from './../routes/architectures/$architectureId/versions'
+import { Route as OrgsOrgSettingsRouteImport } from './../routes/orgs/$org/settings'
 import { Route as ArchitecturesArchitectureIdComponentsComponentIdRouteImport } from './../routes/architectures/$architectureId/components/$componentId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,9 +38,29 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ActivityRoute = ActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CostRoute = CostRouteImport.update({
+  id: '/cost',
+  path: '/cost',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DesignRoute = DesignRouteImport.update({
   id: '/design',
   path: '/design',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SecurityRoute = SecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArchitecturesIndexRoute = ArchitecturesIndexRouteImport.update({
+  id: '/architectures/',
+  path: '/architectures/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArchitecturesArchitectureIdRouteRoute =
@@ -40,6 +69,11 @@ const ArchitecturesArchitectureIdRouteRoute =
     path: '/architectures/$architectureId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
+  id: '/projects/',
+  path: '/projects/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
   id: '/projects/$projectId',
   path: '/projects/$projectId',
@@ -63,6 +97,12 @@ const ArchitecturesArchitectureIdCodeRoute =
     path: '/code',
     getParentRoute: () => ArchitecturesArchitectureIdRouteRoute,
   } as any)
+const ArchitecturesArchitectureIdCostRoute =
+  ArchitecturesArchitectureIdCostRouteImport.update({
+    id: '/cost',
+    path: '/cost',
+    getParentRoute: () => ArchitecturesArchitectureIdRouteRoute,
+  } as any)
 const ArchitecturesArchitectureIdEvidenceRoute =
   ArchitecturesArchitectureIdEvidenceRouteImport.update({
     id: '/evidence',
@@ -73,6 +113,12 @@ const ArchitecturesArchitectureIdImportsRoute =
   ArchitecturesArchitectureIdImportsRouteImport.update({
     id: '/imports',
     path: '/imports',
+    getParentRoute: () => ArchitecturesArchitectureIdRouteRoute,
+  } as any)
+const ArchitecturesArchitectureIdOverviewRoute =
+  ArchitecturesArchitectureIdOverviewRouteImport.update({
+    id: '/overview',
+    path: '/overview',
     getParentRoute: () => ArchitecturesArchitectureIdRouteRoute,
   } as any)
 const ArchitecturesArchitectureIdProposalsRoute =
@@ -87,6 +133,12 @@ const ArchitecturesArchitectureIdSyncHealthRoute =
     path: '/sync-health',
     getParentRoute: () => ArchitecturesArchitectureIdRouteRoute,
   } as any)
+const ArchitecturesArchitectureIdTerminalRoute =
+  ArchitecturesArchitectureIdTerminalRouteImport.update({
+    id: '/terminal',
+    path: '/terminal',
+    getParentRoute: () => ArchitecturesArchitectureIdRouteRoute,
+  } as any)
 const ArchitecturesArchitectureIdTerraformRoute =
   ArchitecturesArchitectureIdTerraformRouteImport.update({
     id: '/terraform',
@@ -99,6 +151,11 @@ const ArchitecturesArchitectureIdVersionsRoute =
     path: '/versions',
     getParentRoute: () => ArchitecturesArchitectureIdRouteRoute,
   } as any)
+const OrgsOrgSettingsRoute = OrgsOrgSettingsRouteImport.update({
+  id: '/orgs/$org/settings',
+  path: '/orgs/$org/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ArchitecturesArchitectureIdComponentsComponentIdRoute =
   ArchitecturesArchitectureIdComponentsComponentIdRouteImport.update({
     id: '/components/$componentId',
@@ -108,49 +165,76 @@ const ArchitecturesArchitectureIdComponentsComponentIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/activity': typeof ActivityRoute
+  '/cost': typeof CostRoute
   '/design': typeof DesignRoute
+  '/security': typeof SecurityRoute
   '/architectures/$architectureId': typeof ArchitecturesArchitectureIdRouteRouteWithChildren
   '/projects/$projectId': typeof ProjectsProjectIdRoute
+  '/architectures/': typeof ArchitecturesIndexRoute
+  '/projects/': typeof ProjectsIndexRoute
   '/architectures/$architectureId/agent': typeof ArchitecturesArchitectureIdAgentRoute
   '/architectures/$architectureId/code': typeof ArchitecturesArchitectureIdCodeRoute
+  '/architectures/$architectureId/cost': typeof ArchitecturesArchitectureIdCostRoute
   '/architectures/$architectureId/evidence': typeof ArchitecturesArchitectureIdEvidenceRoute
   '/architectures/$architectureId/imports': typeof ArchitecturesArchitectureIdImportsRoute
+  '/architectures/$architectureId/overview': typeof ArchitecturesArchitectureIdOverviewRoute
   '/architectures/$architectureId/proposals': typeof ArchitecturesArchitectureIdProposalsRoute
   '/architectures/$architectureId/sync-health': typeof ArchitecturesArchitectureIdSyncHealthRoute
+  '/architectures/$architectureId/terminal': typeof ArchitecturesArchitectureIdTerminalRoute
   '/architectures/$architectureId/terraform': typeof ArchitecturesArchitectureIdTerraformRoute
   '/architectures/$architectureId/versions': typeof ArchitecturesArchitectureIdVersionsRoute
+  '/orgs/$org/settings': typeof OrgsOrgSettingsRoute
   '/architectures/$architectureId/': typeof ArchitecturesArchitectureIdIndexRoute
   '/architectures/$architectureId/components/$componentId': typeof ArchitecturesArchitectureIdComponentsComponentIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/activity': typeof ActivityRoute
+  '/cost': typeof CostRoute
   '/design': typeof DesignRoute
+  '/security': typeof SecurityRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
+  '/architectures': typeof ArchitecturesIndexRoute
+  '/projects': typeof ProjectsIndexRoute
   '/architectures/$architectureId/agent': typeof ArchitecturesArchitectureIdAgentRoute
   '/architectures/$architectureId/code': typeof ArchitecturesArchitectureIdCodeRoute
+  '/architectures/$architectureId/cost': typeof ArchitecturesArchitectureIdCostRoute
   '/architectures/$architectureId/evidence': typeof ArchitecturesArchitectureIdEvidenceRoute
   '/architectures/$architectureId/imports': typeof ArchitecturesArchitectureIdImportsRoute
+  '/architectures/$architectureId/overview': typeof ArchitecturesArchitectureIdOverviewRoute
   '/architectures/$architectureId/proposals': typeof ArchitecturesArchitectureIdProposalsRoute
   '/architectures/$architectureId/sync-health': typeof ArchitecturesArchitectureIdSyncHealthRoute
+  '/architectures/$architectureId/terminal': typeof ArchitecturesArchitectureIdTerminalRoute
   '/architectures/$architectureId/terraform': typeof ArchitecturesArchitectureIdTerraformRoute
   '/architectures/$architectureId/versions': typeof ArchitecturesArchitectureIdVersionsRoute
+  '/orgs/$org/settings': typeof OrgsOrgSettingsRoute
   '/architectures/$architectureId': typeof ArchitecturesArchitectureIdIndexRoute
   '/architectures/$architectureId/components/$componentId': typeof ArchitecturesArchitectureIdComponentsComponentIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/activity': typeof ActivityRoute
+  '/cost': typeof CostRoute
   '/design': typeof DesignRoute
+  '/security': typeof SecurityRoute
   '/architectures/$architectureId': typeof ArchitecturesArchitectureIdRouteRouteWithChildren
   '/projects/$projectId': typeof ProjectsProjectIdRoute
+  '/architectures/': typeof ArchitecturesIndexRoute
+  '/projects/': typeof ProjectsIndexRoute
   '/architectures/$architectureId/agent': typeof ArchitecturesArchitectureIdAgentRoute
   '/architectures/$architectureId/code': typeof ArchitecturesArchitectureIdCodeRoute
+  '/architectures/$architectureId/cost': typeof ArchitecturesArchitectureIdCostRoute
   '/architectures/$architectureId/evidence': typeof ArchitecturesArchitectureIdEvidenceRoute
   '/architectures/$architectureId/imports': typeof ArchitecturesArchitectureIdImportsRoute
+  '/architectures/$architectureId/overview': typeof ArchitecturesArchitectureIdOverviewRoute
   '/architectures/$architectureId/proposals': typeof ArchitecturesArchitectureIdProposalsRoute
   '/architectures/$architectureId/sync-health': typeof ArchitecturesArchitectureIdSyncHealthRoute
+  '/architectures/$architectureId/terminal': typeof ArchitecturesArchitectureIdTerminalRoute
   '/architectures/$architectureId/terraform': typeof ArchitecturesArchitectureIdTerraformRoute
   '/architectures/$architectureId/versions': typeof ArchitecturesArchitectureIdVersionsRoute
+  '/orgs/$org/settings': typeof OrgsOrgSettingsRoute
   '/architectures/$architectureId/': typeof ArchitecturesArchitectureIdIndexRoute
   '/architectures/$architectureId/components/$componentId': typeof ArchitecturesArchitectureIdComponentsComponentIdRoute
 }
@@ -158,57 +242,90 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/activity'
+    | '/cost'
     | '/design'
+    | '/security'
     | '/architectures/$architectureId'
     | '/projects/$projectId'
+    | '/architectures/'
+    | '/projects/'
     | '/architectures/$architectureId/agent'
     | '/architectures/$architectureId/code'
+    | '/architectures/$architectureId/cost'
     | '/architectures/$architectureId/evidence'
     | '/architectures/$architectureId/imports'
+    | '/architectures/$architectureId/overview'
     | '/architectures/$architectureId/proposals'
     | '/architectures/$architectureId/sync-health'
+    | '/architectures/$architectureId/terminal'
     | '/architectures/$architectureId/terraform'
     | '/architectures/$architectureId/versions'
+    | '/orgs/$org/settings'
     | '/architectures/$architectureId/'
     | '/architectures/$architectureId/components/$componentId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/activity'
+    | '/cost'
     | '/design'
+    | '/security'
     | '/projects/$projectId'
+    | '/architectures'
+    | '/projects'
     | '/architectures/$architectureId/agent'
     | '/architectures/$architectureId/code'
+    | '/architectures/$architectureId/cost'
     | '/architectures/$architectureId/evidence'
     | '/architectures/$architectureId/imports'
+    | '/architectures/$architectureId/overview'
     | '/architectures/$architectureId/proposals'
     | '/architectures/$architectureId/sync-health'
+    | '/architectures/$architectureId/terminal'
     | '/architectures/$architectureId/terraform'
     | '/architectures/$architectureId/versions'
+    | '/orgs/$org/settings'
     | '/architectures/$architectureId'
     | '/architectures/$architectureId/components/$componentId'
   id:
     | '__root__'
     | '/'
+    | '/activity'
+    | '/cost'
     | '/design'
+    | '/security'
     | '/architectures/$architectureId'
     | '/projects/$projectId'
+    | '/architectures/'
+    | '/projects/'
     | '/architectures/$architectureId/agent'
     | '/architectures/$architectureId/code'
+    | '/architectures/$architectureId/cost'
     | '/architectures/$architectureId/evidence'
     | '/architectures/$architectureId/imports'
+    | '/architectures/$architectureId/overview'
     | '/architectures/$architectureId/proposals'
     | '/architectures/$architectureId/sync-health'
+    | '/architectures/$architectureId/terminal'
     | '/architectures/$architectureId/terraform'
     | '/architectures/$architectureId/versions'
+    | '/orgs/$org/settings'
     | '/architectures/$architectureId/'
     | '/architectures/$architectureId/components/$componentId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ActivityRoute: typeof ActivityRoute
+  CostRoute: typeof CostRoute
   DesignRoute: typeof DesignRoute
+  SecurityRoute: typeof SecurityRoute
   ArchitecturesArchitectureIdRouteRoute: typeof ArchitecturesArchitectureIdRouteRouteWithChildren
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
+  ArchitecturesIndexRoute: typeof ArchitecturesIndexRoute
+  ProjectsIndexRoute: typeof ProjectsIndexRoute
+  OrgsOrgSettingsRoute: typeof OrgsOrgSettingsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -220,6 +337,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/activity': {
+      id: '/activity'
+      path: '/activity'
+      fullPath: '/activity'
+      preLoaderRoute: typeof ActivityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cost': {
+      id: '/cost'
+      path: '/cost'
+      fullPath: '/cost'
+      preLoaderRoute: typeof CostRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/design': {
       id: '/design'
       path: '/design'
@@ -227,11 +358,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DesignRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/security': {
+      id: '/security'
+      path: '/security'
+      fullPath: '/security'
+      preLoaderRoute: typeof SecurityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/architectures/': {
+      id: '/architectures/'
+      path: '/architectures'
+      fullPath: '/architectures/'
+      preLoaderRoute: typeof ArchitecturesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/architectures/$architectureId': {
       id: '/architectures/$architectureId'
       path: '/architectures/$architectureId'
       fullPath: '/architectures/$architectureId'
       preLoaderRoute: typeof ArchitecturesArchitectureIdRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects/': {
+      id: '/projects/'
+      path: '/projects'
+      fullPath: '/projects/'
+      preLoaderRoute: typeof ProjectsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects/$projectId': {
@@ -262,6 +414,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArchitecturesArchitectureIdCodeRouteImport
       parentRoute: typeof ArchitecturesArchitectureIdRouteRoute
     }
+    '/architectures/$architectureId/cost': {
+      id: '/architectures/$architectureId/cost'
+      path: '/cost'
+      fullPath: '/architectures/$architectureId/cost'
+      preLoaderRoute: typeof ArchitecturesArchitectureIdCostRouteImport
+      parentRoute: typeof ArchitecturesArchitectureIdRouteRoute
+    }
     '/architectures/$architectureId/evidence': {
       id: '/architectures/$architectureId/evidence'
       path: '/evidence'
@@ -274,6 +433,13 @@ declare module '@tanstack/react-router' {
       path: '/imports'
       fullPath: '/architectures/$architectureId/imports'
       preLoaderRoute: typeof ArchitecturesArchitectureIdImportsRouteImport
+      parentRoute: typeof ArchitecturesArchitectureIdRouteRoute
+    }
+    '/architectures/$architectureId/overview': {
+      id: '/architectures/$architectureId/overview'
+      path: '/overview'
+      fullPath: '/architectures/$architectureId/overview'
+      preLoaderRoute: typeof ArchitecturesArchitectureIdOverviewRouteImport
       parentRoute: typeof ArchitecturesArchitectureIdRouteRoute
     }
     '/architectures/$architectureId/proposals': {
@@ -290,6 +456,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArchitecturesArchitectureIdSyncHealthRouteImport
       parentRoute: typeof ArchitecturesArchitectureIdRouteRoute
     }
+    '/architectures/$architectureId/terminal': {
+      id: '/architectures/$architectureId/terminal'
+      path: '/terminal'
+      fullPath: '/architectures/$architectureId/terminal'
+      preLoaderRoute: typeof ArchitecturesArchitectureIdTerminalRouteImport
+      parentRoute: typeof ArchitecturesArchitectureIdRouteRoute
+    }
     '/architectures/$architectureId/terraform': {
       id: '/architectures/$architectureId/terraform'
       path: '/terraform'
@@ -304,6 +477,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArchitecturesArchitectureIdVersionsRouteImport
       parentRoute: typeof ArchitecturesArchitectureIdRouteRoute
     }
+    '/orgs/$org/settings': {
+      id: '/orgs/$org/settings'
+      path: '/orgs/$org/settings'
+      fullPath: '/orgs/$org/settings'
+      preLoaderRoute: typeof OrgsOrgSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/architectures/$architectureId/components/$componentId': {
       id: '/architectures/$architectureId/components/$componentId'
       path: '/components/$componentId'
@@ -317,10 +497,13 @@ declare module '@tanstack/react-router' {
 interface ArchitecturesArchitectureIdRouteRouteChildren {
   ArchitecturesArchitectureIdAgentRoute: typeof ArchitecturesArchitectureIdAgentRoute
   ArchitecturesArchitectureIdCodeRoute: typeof ArchitecturesArchitectureIdCodeRoute
+  ArchitecturesArchitectureIdCostRoute: typeof ArchitecturesArchitectureIdCostRoute
   ArchitecturesArchitectureIdEvidenceRoute: typeof ArchitecturesArchitectureIdEvidenceRoute
   ArchitecturesArchitectureIdImportsRoute: typeof ArchitecturesArchitectureIdImportsRoute
+  ArchitecturesArchitectureIdOverviewRoute: typeof ArchitecturesArchitectureIdOverviewRoute
   ArchitecturesArchitectureIdProposalsRoute: typeof ArchitecturesArchitectureIdProposalsRoute
   ArchitecturesArchitectureIdSyncHealthRoute: typeof ArchitecturesArchitectureIdSyncHealthRoute
+  ArchitecturesArchitectureIdTerminalRoute: typeof ArchitecturesArchitectureIdTerminalRoute
   ArchitecturesArchitectureIdTerraformRoute: typeof ArchitecturesArchitectureIdTerraformRoute
   ArchitecturesArchitectureIdVersionsRoute: typeof ArchitecturesArchitectureIdVersionsRoute
   ArchitecturesArchitectureIdIndexRoute: typeof ArchitecturesArchitectureIdIndexRoute
@@ -332,14 +515,19 @@ const ArchitecturesArchitectureIdRouteRouteChildren: ArchitecturesArchitectureId
     ArchitecturesArchitectureIdAgentRoute:
       ArchitecturesArchitectureIdAgentRoute,
     ArchitecturesArchitectureIdCodeRoute: ArchitecturesArchitectureIdCodeRoute,
+    ArchitecturesArchitectureIdCostRoute: ArchitecturesArchitectureIdCostRoute,
     ArchitecturesArchitectureIdEvidenceRoute:
       ArchitecturesArchitectureIdEvidenceRoute,
     ArchitecturesArchitectureIdImportsRoute:
       ArchitecturesArchitectureIdImportsRoute,
+    ArchitecturesArchitectureIdOverviewRoute:
+      ArchitecturesArchitectureIdOverviewRoute,
     ArchitecturesArchitectureIdProposalsRoute:
       ArchitecturesArchitectureIdProposalsRoute,
     ArchitecturesArchitectureIdSyncHealthRoute:
       ArchitecturesArchitectureIdSyncHealthRoute,
+    ArchitecturesArchitectureIdTerminalRoute:
+      ArchitecturesArchitectureIdTerminalRoute,
     ArchitecturesArchitectureIdTerraformRoute:
       ArchitecturesArchitectureIdTerraformRoute,
     ArchitecturesArchitectureIdVersionsRoute:
@@ -357,10 +545,16 @@ const ArchitecturesArchitectureIdRouteRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ActivityRoute: ActivityRoute,
+  CostRoute: CostRoute,
   DesignRoute: DesignRoute,
+  SecurityRoute: SecurityRoute,
   ArchitecturesArchitectureIdRouteRoute:
     ArchitecturesArchitectureIdRouteRouteWithChildren,
   ProjectsProjectIdRoute: ProjectsProjectIdRoute,
+  ArchitecturesIndexRoute: ArchitecturesIndexRoute,
+  ProjectsIndexRoute: ProjectsIndexRoute,
+  OrgsOrgSettingsRoute: OrgsOrgSettingsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

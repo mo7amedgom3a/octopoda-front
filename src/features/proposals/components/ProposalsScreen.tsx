@@ -52,15 +52,15 @@ export function ProposalsScreen({ arcId }: { arcId: string }) {
       <PageStates query={list}>
         {() => (
           <div className="rounded-lg border">
-          <ProposalList
-            proposals={shown}
-            onOpen={open}
-            emptyText={
-              filter === 'open'
-                ? 'Nothing to review. Agent, MCP and import proposals land here.'
-                : 'None yet.'
-            }
-          />
+            <ProposalList
+              proposals={shown}
+              onOpen={open}
+              emptyText={
+                filter === 'open'
+                  ? 'Nothing to review. Agent, MCP and import proposals land here.'
+                  : 'None yet.'
+              }
+            />
           </div>
         )}
       </PageStates>

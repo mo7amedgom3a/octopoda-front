@@ -40,7 +40,11 @@ export function buildFileTree(files: readonly { path: string }[]): FileNode[] {
 
 function sortNodes(nodes: FileNode[]) {
   nodes.sort((left, right) =>
-    left.kind === right.kind ? left.name.localeCompare(right.name) : left.kind === 'folder' ? -1 : 1,
+    left.kind === right.kind
+      ? left.name.localeCompare(right.name)
+      : left.kind === 'folder'
+        ? -1
+        : 1,
   )
   for (const node of nodes) sortNodes(node.children)
 }

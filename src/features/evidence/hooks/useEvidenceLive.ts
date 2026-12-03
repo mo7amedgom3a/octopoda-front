@@ -10,10 +10,7 @@ import { onRealtime, onResync } from '@/services/realtime.service'
  * `run.finished` refreshes findings and cost. This hook adds the toast for the run the page is
  * following and refetches after a socket gap, when events were not replayed.
  */
-export function useEvidenceLive(
-  architectureId: string,
-  runId: string | null | undefined,
-) {
+export function useEvidenceLive(architectureId: string, runId: string | null | undefined) {
   const qc = useQueryClient()
 
   useEffect(() => {
@@ -23,8 +20,7 @@ export function useEvidenceLive(
       if (finished) void qc.invalidateQueries({ queryKey: keys.run(finished) })
       if (!finished || (runId && finished !== runId)) return
       const status = typeof event.payload.status === 'string' ? event.payload.status : ''
-      const findings =
-        typeof event.payload.findings === 'number' ? event.payload.findings : null
+      const findings = typeof event.payload.findings === 'number' ? event.payload.findings : null
       if (status === 'passed') {
         toast.success('Scan finished', {
           description:

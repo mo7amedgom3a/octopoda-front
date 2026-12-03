@@ -16,11 +16,7 @@ import { useGraphStore } from '@/stores/graph'
 import { setAgentChatBusy, setAgentChatVisible } from '@/services/own-proposals'
 
 import { agentSessionQuery, agentsQuery } from '../api/queries'
-import {
-  useCancelAgentRun,
-  useSendAgentMessage,
-  useStartAgentSession,
-} from '../api/mutations'
+import { useCancelAgentRun, useSendAgentMessage, useStartAgentSession } from '../api/mutations'
 import { agentNames } from '../lib/labels'
 import { forgetLastSession, rememberLastSession } from '../lib/session-storage'
 import { hydratedRun } from '../lib/stream'
@@ -293,7 +289,8 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
 
   const messages = detail.data?.messages ?? []
   const detailError = detail.error
-  const showEmpty = !active || (!detailError && messages.length === 0 && pending.length === 0 && live.length === 0)
+  const showEmpty =
+    !active || (!detailError && messages.length === 0 && pending.length === 0 && live.length === 0)
 
   return (
     <div
@@ -389,7 +386,7 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
             <Button
               variant="outline"
               size="xs"
-              className="pointer-events-auto shadow-2"
+              className="shadow-2 pointer-events-auto"
               onClick={scrollToEnd}
             >
               Jump to latest

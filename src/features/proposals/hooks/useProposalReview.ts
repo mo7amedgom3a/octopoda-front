@@ -27,7 +27,9 @@ export function useProposalReview(proposalId: string) {
     [open, committed, changeSet.data],
   )
   const head = committed?.revision ?? null
-  const stale = Boolean(open && changeSet.data && head !== null && changeSet.data.baseRevision !== head)
+  const stale = Boolean(
+    open && changeSet.data && head !== null && changeSet.data.baseRevision !== head,
+  )
   return {
     proposal,
     changeSet,

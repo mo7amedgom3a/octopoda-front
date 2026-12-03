@@ -14,7 +14,10 @@ test('FE-11: export a version as a Terraform zip', async ({ browser, request }) 
   const s = await seedArchitecture(request, 'fe11')
   await importPlan(request, s, PLAN)
 
-  const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true })
+  const context = await browser.newContext({
+    viewport: { width: 1400, height: 900 },
+    acceptDownloads: true,
+  })
   const page = await context.newPage()
   await openStudio(page, s.session, s.arcId)
   await page.goto(`/architectures/${s.arcId}/versions`)
@@ -30,8 +33,11 @@ test('FE-11: export a version as a Terraform zip', async ({ browser, request }) 
   await expect
     .poll(() =>
       page.evaluate(() =>
-        (window as unknown as { __monaco?: { editor: { getModels: () => { getValue: () => string }[] } } })
-          .__monaco?.editor
+        (
+          window as unknown as {
+            __monaco?: { editor: { getModels: () => { getValue: () => string }[] } }
+          }
+        ).__monaco?.editor
           .getModels()
           .some((model) => model.getValue().includes('aws_vpc')),
       ),

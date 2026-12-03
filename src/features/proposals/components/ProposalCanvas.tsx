@@ -109,7 +109,10 @@ function GhostFlow({
         deleteKeyCode={null}
         // Room above the top row for the diff tags that sit on the node's border.
         fitView
-        fitViewOptions={{ padding: { top: '48px', right: '24px', bottom: '24px', left: '24px' }, maxZoom: 1 }}
+        fitViewOptions={{
+          padding: { top: '48px', right: '24px', bottom: '24px', left: '24px' },
+          maxZoom: 1,
+        }}
         minZoom={0.2}
         maxZoom={2}
         className="octo-canvas"

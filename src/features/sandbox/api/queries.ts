@@ -1,0 +1,30 @@
+import { queryOptions } from '@tanstack/react-query'
+
+import { isApiError } from '@/shared/api/errors'
+import { keys } from '@/shared/api/keys'
+import {
+  getArchitectureWorkspaceV1ArchitecturesArchitectureWorkspaceGet,
+  unwrap,
+} from '@/shared/api/sdk'
+
+import { TRANSITIONAL } from '../lib/sandbox'
+
+/** The caller's live sandbox for an architecture, or null. Polls while it is changing state. */
+export const sandboxQuery = (arcId: string) =>
+  queryOptions({
+    queryKey: keys.sandbox(arcId),
+    queryFn: async () => {
+      try {
+        return await unwrap(
+          getArchitectureWorkspaceV1ArchitecturesArchitectureWorkspaceGet({
+            path: { architecture: arcId },
+            throwOnError: true,
+          }),
+        )
+      } catch (error) {
+        if (isApiError(error) && error.isNotFound) return null
+        throw error
+      }
+    },
+    refetchInterval: (query) => (TRANSITIONAL.has(query.state.data?.status ?? '') ? 2000 : 60_000),
+  })

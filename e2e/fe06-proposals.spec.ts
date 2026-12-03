@@ -31,7 +31,13 @@ async function propose(
   const base = baseRevision ?? (await idsByHandle(request, s)).revision
   const res = await request.post(`/v1/architectures/${s.arcId}/proposals`, {
     headers: { ...s.headers, 'Idempotency-Key': crypto.randomUUID() },
-    data: { baseRevision: base, source: { component: 'agent' }, title, rationale: 'Orders need a buffer.', ops },
+    data: {
+      baseRevision: base,
+      source: { component: 'agent' },
+      title,
+      rationale: 'Orders need a buffer.',
+      ops,
+    },
   })
   expect(res.ok(), await res.text()).toBe(true)
   return (await res.json()).proposal as { id: string }
@@ -56,7 +62,9 @@ test('FE-06: inbox, ghost diff, accept, reject, viewers, stale base', async ({
   expect(added.ok()).toBe(true)
   const { ids } = await idsByHandle(request, s)
 
-  const page = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage()
+  const page = await (
+    await browser.newContext({ viewport: { width: 1600, height: 1000 } })
+  ).newPage()
   await openStudio(page, s.session, s.arcId)
   await expect(page.getByTestId('node-orders')).toBeVisible()
 
@@ -64,7 +72,12 @@ test('FE-06: inbox, ghost diff, accept, reject, viewers, stale base', async ({
   const p1 = await propose(request, s, 'Add an orders queue', [
     {
       op: 'component.add',
-      component: { tempId: 't1', handle: 'orders-queue', name: 'orders-queue', kind: 'aws_sqs_queue' },
+      component: {
+        tempId: 't1',
+        handle: 'orders-queue',
+        name: 'orders-queue',
+        kind: 'aws_sqs_queue',
+      },
     },
     { op: 'component.update', targetId: ids.orders, path: '/overrides/timeout', value: 45 },
     { op: 'edge.add', edge: { tempId: 'e1', fromId: 't1', toId: ids.orders, intent: 'triggers' } },
@@ -88,7 +101,9 @@ test('FE-06: inbox, ghost diff, accept, reject, viewers, stale base', async ({
   await expect(detail.getByText('orders-queue → orders')).toBeVisible()
   // The committed graph is untouched while reviewing.
   expect(
-    Object.values((await graphOf(page)).components).map((c) => c.name).sort(),
+    Object.values((await graphOf(page)).components)
+      .map((c) => c.name)
+      .sort(),
   ).toEqual(['old-bucket', 'orders'])
 
   // 3 · Viewers see the same diff, without the buttons.

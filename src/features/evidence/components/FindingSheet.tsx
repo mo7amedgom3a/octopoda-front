@@ -11,13 +11,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/shared/ui/sheet'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/shared/ui/sheet'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { Textarea } from '@/shared/ui/textarea'
 import { usePermission } from '@/shared/auth/permissions'
@@ -163,7 +157,9 @@ export function FindingSheet({
             </dl>
 
             <section className="space-y-1.5">
-              <p className="text-2xs text-ink-4 font-medium tracking-wide uppercase">What it found</p>
+              <p className="text-2xs text-ink-4 font-medium tracking-wide uppercase">
+                What it found
+              </p>
               <p className="text-ink-2 text-sm whitespace-pre-wrap">{finding.message}</p>
               {finding.frameworks.length > 0 && (
                 <p className="text-2xs text-ink-4">{finding.frameworks.join(' · ')}</p>
@@ -249,9 +245,7 @@ export function FindingSheet({
                   This component is no longer in the live graph, so there is nothing to change.
                 </p>
               ) : !plan ? (
-                <p className="text-2xs text-ink-3">
-                  The live graph already has this fix.
-                </p>
+                <p className="text-2xs text-ink-3">The live graph already has this fix.</p>
               ) : canFix ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <Button size="sm" onClick={() => setFixOpen(true)}>

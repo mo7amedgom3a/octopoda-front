@@ -28,9 +28,7 @@ export function LiveRun({
         <span aria-hidden>·</span>
         <span>{running ? 'Working' : runStatusLabel(run.status)}</span>
       </p>
-      {run.parts.length === 0 && running && (
-        <p className="text-ink-3 text-sm">Starting…</p>
-      )}
+      {run.parts.length === 0 && running && <p className="text-ink-3 text-sm">Starting…</p>}
       {run.parts.map((part) => (
         <RunPartView
           key={`${part.kind}-${part.seq}`}
@@ -65,7 +63,7 @@ function RunPartView({
     case 'step':
       return <AgentStep part={part} names={names} />
     case 'tool':
-      return <ToolStep part={part} />
+      return <ToolStep part={part} runId={runId} arcId={arcId} />
     case 'text':
       return (
         <p

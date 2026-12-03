@@ -106,8 +106,8 @@ test('W8: compare two versions, see the findings delta, and restore as a proposa
 
   // The evidence page caches its own plain version list under the same resource prefix; going
   // there and back must not turn the infinite timeline into the wrong data shape.
-  await page.getByRole('link', { name: 'Evidence' }).click()
-  await expect(page.getByRole('heading', { name: 'Evidence' })).toBeVisible()
+  await page.getByRole('link', { name: 'Security' }).click()
+  await expect(page.getByRole('heading', { name: 'Security' })).toBeVisible()
   await page.getByRole('link', { name: 'Versions' }).click()
   await expect(page.getByTestId('version-timeline')).toBeVisible()
 

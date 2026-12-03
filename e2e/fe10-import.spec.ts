@@ -38,7 +38,9 @@ test('FE-10: import a Terraform plan → progress → report → review → acce
   await file.setInputFiles({ name: 'plan.json', mimeType: 'application/json', buffer: PLAN })
   await expect(page).toHaveURL(/[?&]job=imp_/)
   const job = page.getByTestId('import-job')
-  await expect(job.getByRole('button', { name: /Import finished/ })).toBeVisible({ timeout: 30_000 })
+  await expect(job.getByRole('button', { name: /Import finished/ })).toBeVisible({
+    timeout: 30_000,
+  })
   await expect(job.getByLabel('Coverage')).toContainText(/\d+ of \d+ resources mapped/)
   await job.getByRole('button', { name: /Import finished/ }).click()
   await expect(job.getByText('Remove secrets')).toBeVisible()
@@ -48,7 +50,9 @@ test('FE-10: import a Terraform plan → progress → report → review → acce
   // Review → the ghost proposal on the canvas, sourced from the import → Accept.
   await job.getByRole('button', { name: 'Review proposal' }).click()
   await expect(page).toHaveURL(/[?&]proposal=prp_/)
-  await expect(page.getByTestId('ghost-canvas').locator('[data-diff="added"]').first()).toBeVisible()
+  await expect(
+    page.getByTestId('ghost-canvas').locator('[data-diff="added"]').first(),
+  ).toBeVisible()
   const detail = page.getByTestId('proposal-detail')
   await expect(detail.getByText('Import', { exact: true })).toBeVisible()
   await detail.getByRole('button', { name: 'Accept proposal' }).click()

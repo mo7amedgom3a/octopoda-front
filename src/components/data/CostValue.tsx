@@ -1,22 +1,28 @@
 import { cn } from '@/shared/lib/utils'
-import { formatCents } from './format'
+import { formatCents, formatCentsShort } from './format'
 
 /** `$184.20/mo` in tabular figures. */
 export function CostValue({
   cents,
   currency = 'USD',
   period = '/mo',
+  short = false,
   className,
 }: {
   cents: number
   currency?: string
   period?: string | null
+  /** Compact above $10k (`$18.4K`), for headlines. */
+  short?: boolean
   className?: string
 }) {
   return (
-    <span className={cn('tabular', className)}>
-      {formatCents(cents, currency)}
-      {period && <span className="text-ink-3">{period}</span>}
+    <span
+      className={cn('tabular', className)}
+      title={short ? formatCents(cents, currency) : undefined}
+    >
+      {(short ? formatCentsShort : formatCents)(cents, currency)}
+      {period && <span className={cn('text-ink-3', short && 'text-sm font-normal')}>{period}</span>}
     </span>
   )
 }

@@ -78,7 +78,11 @@ test('FE-07: agent chat streams a run, proposes a change, and a question gets so
   const viewer = await (
     await browser.newContext({ viewport: { width: 1500, height: 1000 } })
   ).newPage()
-  await openStudio(viewer, { ...s.session, role: 'viewer' }, `${s.arcId}/agent?session=${new URL(chatUrl).searchParams.get('session')}`)
+  await openStudio(
+    viewer,
+    { ...s.session, role: 'viewer' },
+    `${s.arcId}/agent?session=${new URL(chatUrl).searchParams.get('session')}`,
+  )
   await expect(viewer.getByText(/components at revision/)).toBeVisible({ timeout: 20_000 })
   await expect(viewer.getByLabel('Message the agent')).toHaveCount(0)
   await expect(

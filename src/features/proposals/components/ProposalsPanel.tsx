@@ -33,7 +33,8 @@ export function ProposalsPanel({ arcId }: { arcId: string }) {
         <ListSkeleton rows={3} />
       </div>
     )
-  if (list.error) return <ErrorState error={list.error} onRetry={() => void list.refetch()} compact />
+  if (list.error)
+    return <ErrorState error={list.error} onRetry={() => void list.refetch()} compact />
   const open = (list.data ?? []).filter((p) => p.status === 'open')
   return (
     <div className="flex flex-col">

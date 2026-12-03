@@ -14,7 +14,10 @@ const PLAN = readFileSync(
  * The default e2e stack runs the mock runtime, which never interrupts; this spec is opt-in:
  *   E2E_DURABLE=1 pnpm e2e e2e/fe17-interrupt.spec.ts
  */
-test.skip(process.env.E2E_DURABLE !== '1', 'needs the durable runtime (AGENTS_DURABLE=true + worker)')
+test.skip(
+  process.env.E2E_DURABLE !== '1',
+  'needs the durable runtime (AGENTS_DURABLE=true + worker)',
+)
 
 test('FE-17: approval interrupt, reload while waiting, resume to a proposal', async ({
   browser,

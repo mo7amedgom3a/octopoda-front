@@ -3,10 +3,7 @@ import { useEffect } from 'react'
 
 import { keys } from '@/shared/api/keys'
 import { onRealtime, onResync } from '@/services/realtime.service'
-import {
-  rememberOwnAgentProposal,
-  resetAgentProposalSignals,
-} from '@/services/own-proposals'
+import { rememberOwnAgentProposal, resetAgentProposalSignals } from '@/services/own-proposals'
 
 import { parseAgentEvent } from '../schemas/events'
 import { useAgentStore } from '../store'
@@ -28,12 +25,10 @@ export function useAgentStream(arcId: string) {
       useAgentStore.getState().applyEvent(parsed)
       if (parsed.type === 'agent.proposal') rememberOwnAgentProposal(parsed.proposalId)
       if (parsed.type === 'agent.done') {
-        void qc
-          .invalidateQueries({ queryKey: keys.agentSession(parsed.sessionId) })
-          .then(() => {
-            // A paused run stays on screen: its interrupt card is the next thing the person uses.
-            if (parsed.status !== 'interrupted') useAgentStore.getState().finishRun(parsed.runId)
-          })
+        void qc.invalidateQueries({ queryKey: keys.agentSession(parsed.sessionId) }).then(() => {
+          // A paused run stays on screen: its interrupt card is the next thing the person uses.
+          if (parsed.status !== 'interrupted') useAgentStore.getState().finishRun(parsed.runId)
+        })
       }
     })
 

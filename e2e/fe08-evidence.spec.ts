@@ -170,9 +170,7 @@ async function stubFindings(page: Page, ids: { bucket: string; db: string }) {
 }
 
 async function stubEstimate(page: Page) {
-  await page.route('**/v1/architectures/*/estimate*', (route) =>
-    route.fulfill({ json: ESTIMATE }),
-  )
+  await page.route('**/v1/architectures/*/estimate*', (route) => route.fulfill({ json: ESTIMATE }))
   await page.route('**/v1/architectures/*/cost-estimate', (route) =>
     route.fulfill({
       json: {
@@ -203,8 +201,8 @@ test('W6: a scan runs, findings filter, waive and fix', async ({ browser, reques
   ).newPage()
 
   await openStudio(page, s.session, s.arcId)
-  await page.getByRole('link', { name: 'Evidence' }).click()
-  await expect(page.getByRole('heading', { name: 'Evidence' })).toBeVisible()
+  await page.getByRole('link', { name: 'Security' }).click()
+  await expect(page.getByRole('heading', { name: 'Security' })).toBeVisible()
   await expect(page.getByText('Not scanned yet')).toBeVisible()
 
   // 1 · Run scan: the panel follows the real run to a terminal state, with its steps.
@@ -212,12 +210,41 @@ test('W6: a scan runs, findings filter, waive and fix', async ({ browser, reques
   await page.getByRole('button', { name: 'Run scan' }).click()
   const scan = page.getByTestId('scan-panel')
   await expect(scan).toBeVisible({ timeout: 30_000 })
-  // The live shell attaches to the real node sandbox while the scan runs.
-  const shell = page.getByTestId('scan-terminal')
-  await expect(shell).toBeVisible({ timeout: 30_000 })
-  await expect(shell).toHaveAttribute('data-state', 'open', { timeout: 45_000 })
+  // The scan opens a dock tab that streams its real node sandbox shell (the page stays put);
+  // the panel points at it instead of opening a second connection.
+  const block = scan.getByTestId('scan-terminal-block')
+  await expect(block).toContainText(/streaming in the terminal|open in the terminal/, {
+    timeout: 30_000,
+  })
+  await block.getByRole('button', { name: 'Show' }).click()
+  const docked = page.getByTestId('dock-terminal-scan')
+  await expect(docked).toBeVisible()
+  // A deployment whose scans don't run on the node sandbox has no live terminal: the tab says so
+  // and waits for the saved output instead of connecting.
+  const noLive = docked.getByText('live output is not available here')
+  await expect
+    .poll(
+      async () =>
+        (await docked.getAttribute('data-state')) !== 'connecting' || (await noLive.isVisible()),
+      { timeout: 45_000 },
+    )
+    .toBe(true)
+  const live = !(await noLive.isVisible())
   await expect(scan).toContainText(/Scan (passed|failed|errored|cancelled)/, { timeout: 90_000 })
-  await expect(shell).toHaveAttribute('data-scan', 'done', { timeout: 30_000 })
+  // A scan the sandbox ran (not one the node refused, e.g. at capacity) ends live in the visible
+  // tab (or, without a live terminal, shows its saved output there), then replays its saved shell
+  // output once the sandbox is gone.
+  if (/Scan (passed|failed)/.test((await scan.textContent()) ?? '')) {
+    if (live) await expect(docked).toHaveAttribute('data-scan', 'done', { timeout: 30_000 })
+    else await expect(docked).toHaveAttribute('data-mode', 'replay', { timeout: 30_000 })
+    await page.getByRole('button', { name: /^Close Scan / }).click()
+    await expect(docked).toHaveCount(0)
+    await expect(block).toContainText('saved when the scan finished', { timeout: 15_000 })
+    await block.getByRole('button', { name: 'Show the saved output' }).click()
+    const saved = page.getByTestId('scan-terminal')
+    await expect(saved).toHaveAttribute('data-mode', 'replay')
+    await expect(saved).toContainText('kept as a sanitized artifact', { timeout: 15_000 })
+  }
   await expect(page).toHaveURL(/[?&]run=run_/)
 
   // 2 · Deterministic evidence for the reading and decision flows.
@@ -237,10 +264,10 @@ test('W6: a scan runs, findings filter, waive and fix', async ({ browser, reques
 
   // 4 · The canvas carries the same evidence as badges on the nodes.
   await page.getByRole('link', { name: 'Canvas' }).click()
-  await expect(
-    page.getByTestId('node-orders-invoices').getByTestId('node-findings'),
-  ).toContainText('1')
-  await page.getByRole('link', { name: 'Evidence' }).click()
+  await expect(page.getByTestId('node-orders-invoices').getByTestId('node-findings')).toContainText(
+    '1',
+  )
+  await page.getByRole('link', { name: 'Security' }).click()
 
   // 5 · The finding sheet: a waiver needs a reason; revoking returns it to open.
   await page.getByText('S3 bucket is not encrypted with KMS').click()
@@ -251,9 +278,7 @@ test('W6: a scan runs, findings filter, waive and fix', async ({ browser, reques
   await waiver.getByLabel('Reason').fill('Accepted risk until the KMS key policy is approved')
   await expect(waiveButton).toBeEnabled()
   await waiveButton.click()
-  await expect(
-    waiver.getByText('Accepted risk until the KMS key policy is approved'),
-  ).toBeVisible()
+  await expect(waiver.getByText('Accepted risk until the KMS key policy is approved')).toBeVisible()
   await expect(page.getByText('Finding waived')).toBeVisible()
 
   await waiver.getByRole('button', { name: 'Revoke waiver' }).click()
@@ -282,7 +307,7 @@ test('W7: the cost panel and a what-if profile', async ({ browser, request }) =>
   await stubEstimate(page)
 
   await openStudio(page, s.session, s.arcId)
-  await page.getByRole('link', { name: 'Evidence' }).click()
+  await page.getByRole('link', { name: 'Cost', exact: true }).click()
   const cost = page.getByTestId('cost-panel')
   await expect(cost).toBeVisible()
   await expect(cost).toContainText('$209.02')

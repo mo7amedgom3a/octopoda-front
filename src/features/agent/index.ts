@@ -4,12 +4,14 @@ export { AgentChatScreen } from './components/AgentChatScreen'
 export { InterruptCard } from './components/InterruptCard'
 export { useAgentStream } from './hooks/useAgentStream'
 // Pure stream/store helpers, unit-tested directly (the reducer has no React in it).
-export { applyRunEvent, hydratedRun, resolveInterrupt } from './lib/stream'
 export {
-  forgetLastSession,
-  readLastSession,
-  rememberLastSession,
-} from './lib/session-storage'
+  applyRunEvent,
+  checkWorkspace,
+  hydratedRun,
+  isSandboxTool,
+  resolveInterrupt,
+} from './lib/stream'
+export { forgetLastSession, readLastSession, rememberLastSession } from './lib/session-storage'
 export { parseAgentEvent } from './schemas/events'
 export type { AgentEvent } from './schemas/events'
 export type { LiveRun, PendingTurn, RunPart } from './types'

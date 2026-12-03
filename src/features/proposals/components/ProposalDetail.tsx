@@ -121,7 +121,7 @@ function Detail({
         <BackButton onBack={onBack} />
         <header className="space-y-2">
           <div className="flex items-start gap-2">
-            <h2 className="min-w-0 flex-1 text-md leading-snug font-semibold">{p.title}</h2>
+            <h2 className="text-md min-w-0 flex-1 leading-snug font-semibold">{p.title}</h2>
             {!open && <Badge variant="secondary">{STATUS_LABEL[p.status]}</Badge>}
           </div>
           <p className="text-2xs text-ink-3 flex flex-wrap items-center gap-2">
@@ -283,7 +283,9 @@ function HandleChanges({ p }: { p: ProposalOut }) {
   const rows: [DiffKind, string][] = [
     ...p.diff.added.map((h) => ['added', h] as [DiffKind, string]),
     ...p.diff.changed.map((h) => ['changed', h] as [DiffKind, string]),
-    ...Object.entries(p.diff.renamed).map(([a, b]) => ['changed', `${a} → ${b}`] as [DiffKind, string]),
+    ...Object.entries(p.diff.renamed).map(
+      ([a, b]) => ['changed', `${a} → ${b}`] as [DiffKind, string],
+    ),
     ...p.diff.removed.map((h) => ['removed', h] as [DiffKind, string]),
   ]
   if (!rows.length) return null

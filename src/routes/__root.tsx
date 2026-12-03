@@ -3,7 +3,8 @@ import { createRootRouteWithContext, Outlet, useRouterState } from '@tanstack/re
 import { useEffect } from 'react'
 
 import { AppShell } from '@/components/layout'
-import { OrgSwitcher, SignInScreen, UserMenu } from '@/features/workspace'
+import { AppSidebar, Breadcrumbs } from '@/features/navigation'
+import { SignInScreen } from '@/features/workspace'
 import { useSession } from '@/stores/session.store'
 
 export interface RouterContext {
@@ -26,7 +27,7 @@ function Root() {
   if (PUBLIC.includes(pathname)) return <Outlet />
   if (!token) return <SignInScreen />
   return (
-    <AppShell nav={<OrgSwitcher />} actions={<UserMenu />}>
+    <AppShell sidebar={<AppSidebar />} nav={<Breadcrumbs />}>
       <Outlet />
     </AppShell>
   )

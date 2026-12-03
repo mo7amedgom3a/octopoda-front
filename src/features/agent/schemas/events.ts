@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * The eight `agent.*` frames the runner writes to the outbox (backend
+ * The nine `agent.*` frames the runner writes to the outbox (backend
  * `agents/application/runner.py`). Every frame carries the session, the run and a per-run `seq`,
  * so a consumer can filter by session and order by seq. Unknown frames are skipped, never thrown.
  */
@@ -43,6 +43,14 @@ const toolCall = frame.extend({
   arguments: z.unknown(),
 })
 
+/** A sandbox check started: its shell (`workspaceId`) can be watched read-only until it ends. */
+const toolProgress = frame.extend({
+  type: z.literal('agent.tool_progress'),
+  toolCallId: z.string(),
+  workspaceId: z.string().nullish(),
+  phase: z.string(),
+})
+
 const toolResult = frame.extend({
   type: z.literal('agent.tool_result'),
   toolCallId: z.string(),
@@ -51,6 +59,8 @@ const toolResult = frame.extend({
   denied: z.boolean(),
   latencyMs: z.number().nullish(),
   summary: z.unknown(),
+  /** A sandbox check's session (redacted, last 32 KB), for "Show output". */
+  logTail: z.string().nullish(),
 })
 
 const proposal = frame.extend({
@@ -68,15 +78,14 @@ const done = frame.extend({
 
 const error = frame.extend({
   type: z.literal('agent.error'),
-  error: z
-    .object({ code: z.string().nullish(), message: z.string() })
-    .nullish(),
+  error: z.object({ code: z.string().nullish(), message: z.string() }).nullish(),
 })
 
 export const agentEventSchema = z.discriminatedUnion('type', [
   node,
   token,
   toolCall,
+  toolProgress,
   toolResult,
   proposal,
   interrupt,
@@ -89,10 +98,7 @@ export type AgentCostDelta = z.infer<typeof costDelta>
 export type AgentInterrupt = Extract<AgentEvent, { type: 'agent.interrupt' }>['interrupt']
 
 /** Parse one realtime frame; `null` for anything that is not a complete `agent.*` event. */
-export function parseAgentEvent(
-  type: string,
-  payload: Record<string, unknown>,
-): AgentEvent | null {
+export function parseAgentEvent(type: string, payload: Record<string, unknown>): AgentEvent | null {
   if (!type.startsWith('agent.')) return null
   const result = agentEventSchema.safeParse({ type, ...payload })
   return result.success ? result.data : null

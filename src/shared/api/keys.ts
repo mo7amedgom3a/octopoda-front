@@ -47,11 +47,24 @@ export const keys = {
   /** `versionId` narrows it; the bare prefix invalidates every version's estimate. */
   estimate: (arcId: string, versionId?: string) =>
     (versionId ? ['estimate', arcId, versionId] : ['estimate', arcId]) as readonly unknown[],
+  /** Under `estimate` so a new estimate (scan finished) refreshes the trend too. */
+  costHistory: (arcId: string, limit: number) => ['estimate', arcId, 'history', limit] as const,
   run: (runId: string) => ['run', runId] as const,
   costProfiles: () => ['cost-profiles'] as const,
+  costModels: () => ['cost-models'] as const,
   scanPolicy: (projectId: string) => ['scan-policy', projectId] as const,
   importJob: (jobId: string) => ['import', jobId] as const,
   gitSyncs: (arcId: string) => ['git-syncs', arcId] as const,
+  /** The caller's sandbox for an architecture (Terminal page). */
+  sandbox: (arcId: string) => ['sandbox', arcId] as const,
+
+  /** Org dashboards (insights). One prefix, so a switch of org or a refresh clears them all. */
+  orgOverview: (org: string) => ['insights', org, 'overview'] as const,
+  orgArchitectures: (org: string, params?: Params) =>
+    ['insights', org, 'architectures', params ?? {}] as const,
+  orgCost: (org: string) => ['insights', org, 'cost'] as const,
+  orgSecurity: (org: string) => ['insights', org, 'security'] as const,
+  audit: (org: string, params?: Params) => ['audit', org, params ?? {}] as const,
 
   agents: () => ['agents'] as const,
   /** The transcript and runs of one agent chat (FE-07). */

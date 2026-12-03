@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { PanelRight } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import { StatusBadge } from '@/components/status'
-import { syncHealthQuery } from '@/features/workspace'
+import { projectQuery, syncHealthQuery } from '@/features/workspace'
 import type { SocketStatus } from '@/shared/api/ws-client'
 import { cn } from '@/shared/lib/utils'
 import { Badge } from '@/shared/ui/badge'
@@ -21,13 +22,26 @@ const LIVE: Record<SocketStatus, { label: string; dot: string }> = {
   closed: { label: 'Offline', dot: 'bg-sync-error' },
 }
 
-/** architecture · revision · sync chip · live status · panel toggle (README §7). */
-export function StudioHeader({ arcId, live }: { arcId: string; live: SocketStatus | undefined }) {
+/** Breadcrumb (project / architecture) · revision · sync chip · live status · panel toggle (README §7). */
+export function StudioHeader({
+  arcId,
+  live,
+  actions,
+}: {
+  arcId: string
+  live: SocketStatus | undefined
+  /** Extra header buttons from other features (the terminal toggle), before the panel toggle. */
+  actions?: ReactNode
+}) {
   const arc = useQuery(architectureQuery(arcId))
   const health = useQuery({
     ...syncHealthQuery(arc.data?.projectId ?? ''),
     enabled: Boolean(arc.data),
     retry: false,
+  })
+  const project = useQuery({
+    ...projectQuery(arc.data?.projectId ?? ''),
+    enabled: Boolean(arc.data),
   })
   const revision = useGraphStore((s) => s.committed?.revision)
   const panelOpen = useUiPrefs((s) => s.inspectorOpen)
@@ -39,9 +53,9 @@ export function StudioHeader({ arcId, live }: { arcId: string; live: SocketStatu
         <Link
           to="/projects/$projectId"
           params={{ projectId: arc.data.projectId }}
-          className="text-ink-3 hover:text-ink"
+          className="text-ink-3 hover:text-ink max-w-48 truncate"
         >
-          Project
+          {project.data?.name ?? 'Project'}
         </Link>
       )}
       <span className="text-ink-4">/</span>
@@ -71,6 +85,7 @@ export function StudioHeader({ arcId, live }: { arcId: string; live: SocketStatu
             {live === 'open' ? 'Changes from others appear live' : status.label}
           </TooltipContent>
         </Tooltip>
+        {actions}
         <Button
           variant="ghost"
           size="icon-sm"

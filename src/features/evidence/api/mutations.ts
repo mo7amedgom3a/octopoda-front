@@ -83,11 +83,7 @@ export function useFixFinding(architectureId: string) {
   const intent = useIntentKey()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (args: {
-      findingId: string
-      title: string
-      ops: Array<Record<string, unknown>>
-    }) =>
+    mutationFn: (args: { findingId: string; title: string; ops: Array<Record<string, unknown>> }) =>
       unwrap(
         fixFindingV1FindingsFindingFixPost({
           path: { finding: args.findingId },

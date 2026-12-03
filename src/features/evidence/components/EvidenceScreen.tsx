@@ -17,7 +17,7 @@ import { useStartScan } from '../api/mutations'
 import { isSeverity, type SeverityValue } from '../api/queries'
 import { isRunTerminal } from '../lib/presentation'
 import { useEvidenceLive } from '../hooks/useEvidenceLive'
-import { CostPanel } from './CostPanel'
+import { CostSummaryLine } from './CostSummaryLine'
 import { FindingsPanel } from './Findings'
 import { FindingSheet } from './FindingSheet'
 import { ScanPanel, ScanPolicyRow } from './ScanPanel'
@@ -31,7 +31,7 @@ export interface EvidenceSearch {
 }
 
 /**
- * FE-08: findings, scans and cost for one version. The state lives in the URL so a link keeps the
+ * FE-08: findings and scans for one version (cost has its own page, linked here). The state lives in the URL so a link keeps the
  * version, the severity filter, the open finding and the scan being followed.
  */
 export function EvidenceScreen({
@@ -52,8 +52,7 @@ export function EvidenceScreen({
   const findings = useFindings(architectureId, versionId, severity)
   const estimate = useEstimate(architectureId, versionId)
   // The scan to follow: the one just started (`?run=`), or the run behind the findings.
-  const shownRunId =
-    search.run ?? findings.data?.pages[0]?.data.find((item) => item.runId)?.runId
+  const shownRunId = search.run ?? findings.data?.pages[0]?.data.find((item) => item.runId)?.runId
   const run = useRun(shownRunId)
   const scan = useStartScan(architectureId, versionId)
   const archived = Boolean(arc.data?.archivedAt)
@@ -84,8 +83,8 @@ export function EvidenceScreen({
 
   return (
     <Page
-      title="Evidence"
-      description="What the scanners found and what the version costs. Nothing here changes the graph."
+      title="Security"
+      description="What the scanners found in this version. Nothing here changes the graph."
       actions={
         canScan && versionId ? (
           scanning ? (
@@ -187,15 +186,21 @@ export function EvidenceScreen({
             />
           </PageSection>
 
-          <PageSection title="Cost">
-            <CostPanel
-              arcId={architectureId}
-              estimate={estimate.data}
-              isPending={estimate.isPending}
-              error={estimate.error}
-              onRetry={() => void estimate.refetch()}
-              scanFailed={scanFailed}
-            />
+          <PageSection
+            title="Cost"
+            actions={
+              <Button variant="ghost" size="sm" asChild>
+                <Link
+                  to="/architectures/$architectureId/cost"
+                  params={{ architectureId }}
+                  search={{ version: versionId }}
+                >
+                  Open cost
+                </Link>
+              </Button>
+            }
+          >
+            <CostSummaryLine estimate={estimate.data} error={estimate.error} />
           </PageSection>
 
           <ScanPolicyRow projectId={arc.data?.projectId} />

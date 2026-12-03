@@ -115,7 +115,6 @@ export function findingToolLine(finding: Pick<FindingOut, 'tool' | 'frameworks'>
   return frameworks.length ? `${finding.tool} · ${frameworks.join(', ')}` : finding.tool
 }
 
-
 /** `OCTO_COST_UNSUPPORTED_REGION` is an answer ("we have no prices"), not a page failure. */
 export function isUnpricedRegion(error: unknown): boolean {
   return (

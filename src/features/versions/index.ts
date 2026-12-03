@@ -13,4 +13,10 @@ export {
   type VersionFlow,
 } from './lib/graph'
 export type { DiffKind, Version, VersionDiff, VersionFindingsDelta, VersionGraph } from './types'
-export { buildFileTree, defaultFile, flattenFiles, type FileNode, type RenderedFile } from './lib/files'
+export {
+  buildFileTree,
+  defaultFile,
+  flattenFiles,
+  type FileNode,
+  type RenderedFile,
+} from './lib/files'

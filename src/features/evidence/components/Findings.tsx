@@ -8,14 +8,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import type { FindingPageOut } from '@/shared/api/sdk'
 import { cn } from '@/shared/lib/utils'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/shared/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 
 import { findingLocation, findingStatus, findingToolLine, severityLabel } from '../lib/presentation'
 import type { SeverityValue } from '../api/queries'
@@ -102,7 +95,13 @@ export function FindingsPanel({
       ) : rows.length === 0 ? (
         <EmptyState
           icon={ShieldCheck}
-          title={scanned ? 'No open findings' : scanFailed ? 'No findings from that scan' : 'Not scanned yet'}
+          title={
+            scanned
+              ? 'No open findings'
+              : scanFailed
+                ? 'No findings from that scan'
+                : 'Not scanned yet'
+          }
           description={
             scanned
               ? severity

@@ -28,7 +28,9 @@ export const proposalQuery = (proposalId: string) =>
   queryOptions({
     queryKey: keys.proposal(proposalId),
     queryFn: () =>
-      unwrap(getProposalV1ProposalsProposalGet({ path: { proposal: proposalId }, throwOnError: true })),
+      unwrap(
+        getProposalV1ProposalsProposalGet({ path: { proposal: proposalId }, throwOnError: true }),
+      ),
   })
 
 /** The ops behind a proposal (its diff only names handles). Change sets don't change once made. */

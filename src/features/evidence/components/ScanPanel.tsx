@@ -1,4 +1,12 @@
-import { AlertTriangle, CircleCheck, Download, Loader2, RefreshCw, SquareTerminal } from 'lucide-react'
+import {
+  AlertTriangle,
+  CircleCheck,
+  Download,
+  Loader2,
+  PanelBottomOpen,
+  RefreshCw,
+  SquareTerminal,
+} from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -8,11 +16,19 @@ import { Button } from '@/shared/ui/button'
 import { Switch } from '@/shared/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 import type { RunOut } from '@/shared/api/sdk'
-import { createRunTerminalTicketV1RunsRunTerminalTicketPost, unwrap } from '@/shared/api/sdk'
 import { isApiError } from '@/shared/api/errors'
 import { usePermission } from '@/shared/auth/permissions'
 import { cn } from '@/shared/lib/utils'
-import { TerminalPanel, type TerminalScanState, type TerminalStatus } from '@/features/terminal'
+import { useUiPrefs } from '@/stores/ui-prefs.store'
+import {
+  SCAN_LOG,
+  scanLog,
+  scanTabTitle,
+  tabIdFor,
+  TerminalPanel,
+  ticketFor,
+  useTerminalDock,
+} from '@/features/terminal'
 
 import { useScanPolicy } from '../api/hooks'
 import { useSetScanPolicy } from '../api/mutations'
@@ -50,35 +66,49 @@ export function ScanPanel({
   const failure = failingStep(run.steps)
   const canShell = usePermission('scan')
   const [shellOpen, setShellOpen] = useState(false)
-  const [shellStatus, setShellStatus] = useState<TerminalStatus>('connecting')
-  const [shellDetail, setShellDetail] = useState<string | undefined>()
-  const [scanState, setScanState] = useState<TerminalScanState>('running')
+  // The inline panel keeps its mode for its lifetime: a stream that started live stays a stream
+  // (and falls back to the saved output when the sandbox closes).
+  const [followed, setFollowed] = useState(false)
   const live = run.status === 'running'
+  const source = { kind: 'scan' as const, runId: run.id }
+  const tabId = tabIdFor(source)
+  const inDock = useTerminalDock((st) => st.tabs.some((tab) => tab.id === tabId))
+  const openTab = useTerminalDock((st) => st.openTab)
+  const saved = artifacts.some((artifact) => artifact.name === SCAN_LOG)
+  const title = scanTabTitle(run.id)
 
-  // Follow a live scan automatically; the shell stays open after the scan so it can be inspected.
+  // Move the shell to the dock: one connection, kept open while the person changes pages.
+  function popOut() {
+    openTab({ arcId: run.architectureId, title, source })
+    setShellOpen(false)
+  }
+
+  function showInDock() {
+    useTerminalDock.getState().setActive(run.architectureId, tabId)
+    useUiPrefs.getState().setTerminalDockOpen(true)
+  }
+
+  // Follow a live scan here unless the dock already streams it; the shell stays open after the
+  // scan so it can be inspected.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- open the panel on the run transition
-    if (live && canShell) setShellOpen(true)
-  }, [live, canShell])
+    if (live && canShell && !inDock) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- open the panel on the run transition
+      setShellOpen(true)
+      setFollowed(true)
+    }
+  }, [live, canShell, inDock])
 
-  const getTicket = useCallback(async () => {
-    const ticket = await unwrap(
-      createRunTerminalTicketV1RunsRunTerminalTicketPost({
-        path: { run: run.id },
-        throwOnError: true,
-      }),
-    )
-    return ticket
-  }, [run.id])
+  const getTicket = useCallback(() => ticketFor({ kind: 'scan', runId: run.id }), [run.id])
+  const getReplay = useCallback(() => scanLog(run.id), [run.id])
+  const streaming = live || followed
+  const showBlock = canShell && (live || shellOpen || saved)
 
   async function download(name: string) {
     setBusy(name)
     try {
       await downloadArtifact(run.id, name)
     } catch (error) {
-      toast.error(
-        isApiError(error) ? error.message : 'The artifact could not be downloaded.',
-      )
+      toast.error(isApiError(error) ? error.message : 'The artifact could not be downloaded.')
     } finally {
       setBusy(null)
     }
@@ -110,61 +140,57 @@ export function ScanPanel({
           <RefreshCw className={cn('size-3', refreshing && 'animate-spin')} />
         </Button>
       </div>
-      <JobProgress
-        label={runLabel(run.status)}
-        status={run.status}
-        steps={toJobSteps(run.steps)}
-      />
-      {canShell && (live || shellOpen) && (
+      <JobProgress label={runLabel(run.status)} status={run.status} steps={toJobSteps(run.steps)} />
+      {showBlock && (
         <div className="space-y-1.5" data-testid="scan-terminal-block">
           <div className="text-2xs text-ink-3 flex flex-wrap items-center gap-2">
-            <span
-              className={cn(
-                'size-1.5 rounded-full',
-                shellStatus === 'open'
-                  ? 'bg-diff-added'
-                  : shellStatus === 'error'
-                    ? 'bg-diff-removed'
-                    : 'bg-ink-4 animate-pulse',
-              )}
-              aria-hidden
-            />
-            <span className="text-ink-2 font-medium">Sandbox shell</span>
-            <span>
-              {shellStatus === 'open'
-                ? scanState === 'done'
-                  ? 'interactive'
-                  : 'streaming the scan · read-only until it finishes'
-                : shellStatus === 'reconnecting'
-                  ? 'reconnecting…'
-                  : shellStatus === 'error'
-                    ? (shellDetail ?? 'unavailable')
-                    : shellStatus === 'closed'
-                      ? (shellDetail ?? 'closed')
-                      : 'connecting…'}
+            <span className="text-ink-2 font-medium">
+              {streaming ? 'Sandbox shell' : 'Sandbox output'}
             </span>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              className="ml-auto"
-              onClick={() => setShellOpen((open) => !open)}
-              aria-label={shellOpen ? 'Close the sandbox shell' : 'Open the sandbox shell'}
-              aria-expanded={shellOpen}
-              title={shellOpen ? 'Close the shell' : 'Open the shell'}
-            >
-              <SquareTerminal className="size-3" />
-            </Button>
+            {inDock && !shellOpen ? (
+              <span>{live ? 'streaming in the terminal' : 'open in the terminal'}</span>
+            ) : (
+              !shellOpen && <span>{streaming ? 'hidden' : 'saved when the scan finished'}</span>
+            )}
+            <div className="ml-auto flex items-center gap-0.5">
+              {inDock && !shellOpen && (
+                <Button variant="ghost" size="xs" onClick={showInDock}>
+                  <PanelBottomOpen className="size-3" />
+                  Show
+                </Button>
+              )}
+              {!(inDock && !shellOpen) && (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => setShellOpen((open) => !open)}
+                  aria-label={
+                    shellOpen
+                      ? 'Close the sandbox shell'
+                      : streaming
+                        ? 'Open the sandbox shell'
+                        : 'Show the saved output'
+                  }
+                  aria-expanded={shellOpen}
+                  title={
+                    shellOpen ? 'Close' : streaming ? 'Open the shell' : 'Show the saved output'
+                  }
+                >
+                  <SquareTerminal className="size-3" />
+                </Button>
+              )}
+            </div>
           </div>
           {shellOpen && (
             <TerminalPanel
+              mode={streaming ? 'stream' : 'replay'}
               getTicket={getTicket}
-              ariaLabel="Live scan sandbox terminal"
-              className="h-56"
-              onStatus={(status, detail) => {
-                setShellStatus(status)
-                setShellDetail(detail)
-              }}
-              onScanState={setScanState}
+              getReplay={getReplay}
+              title={title}
+              ariaLabel={streaming ? 'Live scan sandbox terminal' : 'Saved scan output'}
+              testId="scan-terminal"
+              className="h-64"
+              onPopOut={popOut}
             />
           )}
         </div>
@@ -182,7 +208,7 @@ export function ScanPanel({
       )}
       {artifacts.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-2xs text-ink-4 uppercase tracking-wide">Artifacts</span>
+          <span className="text-2xs text-ink-4 tracking-wide uppercase">Artifacts</span>
           {artifacts.map((artifact) => (
             <Button
               key={artifact.name}
@@ -235,7 +261,9 @@ export function ScanPolicyRow({ projectId }: { projectId: string | undefined }) 
         <p className="text-2xs text-ink-3">
           {policy.data
             ? `Runs once edits are quiet for ${policy.data.quietSeconds}s.${
-                policy.data.updatedBy ? ` Last set by ${policy.data.updatedBy}.` : ' Off by default.'
+                policy.data.updatedBy
+                  ? ` Last set by ${policy.data.updatedBy}.`
+                  : ' Off by default.'
               }`
             : 'Checks this project’s new versions after an edit settles.'}
         </p>

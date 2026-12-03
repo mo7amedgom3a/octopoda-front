@@ -6,7 +6,8 @@ import type { LiveRun, RunPart, RunStatus, ToolPart, ToolState } from '../types'
  *
  * - discrete parts are inserted by `seq` and deduped by it, so a duplicate frame changes nothing;
  * - tokens append to the trailing text part, so a reply is one paragraph-sized block, not 60;
- * - a tool result merges into its tool call (by `toolCallId`), it never becomes a new part;
+ * - a tool result merges into its tool call (by `toolCallId`), it never becomes a new part, and so
+ *   does a sandbox check's progress (its `workspaceId`, so the chat can watch the shell);
  * - an interrupt stays on the run after `agent.done {status: interrupted}`; a resume resolves it
  *   and the same run continues with the same id and an increasing `seq`;
  * - ordering is the server's `seq`; a late token (`seq <= lastSeq`) is dropped as stale.
@@ -56,6 +57,8 @@ export function applyRunEvent(run: LiveRun, event: AgentEvent): LiveRun {
           state: 'running',
         }),
       }
+    case 'agent.tool_progress':
+      return { ...next, parts: mergeToolProgress(run.parts, event) }
     case 'agent.tool_result':
       return { ...next, parts: mergeToolResult(run.parts, event) }
     case 'agent.proposal':
@@ -140,6 +143,11 @@ export function hydratedRun(args: {
     result: call.result,
     state: toolState(call.status),
     latencyMs: call.latencyMs ?? null,
+    // A check still running after a reload: its sandbox is named after the call.
+    workspaceId:
+      toolState(call.status) === 'running' && isSandboxTool(call.tool)
+        ? checkWorkspace(call.id)
+        : undefined,
   }))
   return {
     id: args.runId,
@@ -157,6 +165,18 @@ export function toolState(status: string): ToolState {
   if (status === 'denied') return 'denied'
   if (status === 'error') return 'error'
   return 'running'
+}
+
+/** Agent tools that run a sandbox (and stream it into the chat while they run). */
+export const SANDBOX_TOOLS: ReadonlySet<string> = new Set(['sandbox_validate', 'sandbox_scan'])
+
+export function isSandboxTool(tool: string): boolean {
+  return SANDBOX_TOOLS.has(tool)
+}
+
+/** A check's sandbox id: the backend names it after the tool call (`tcl_X` → `ws_X`). */
+export function checkWorkspace(toolCallId: string): string {
+  return `ws_${toolCallId.slice(toolCallId.indexOf('_') + 1)}`
 }
 
 function hasTool(parts: readonly RunPart[], id: string): boolean {
@@ -178,6 +198,18 @@ function appendText(parts: RunPart[], seq: number, text: string): RunPart[] {
   return insertPart(parts, { kind: 'text', seq, text })
 }
 
+function mergeToolProgress(
+  parts: RunPart[],
+  event: Extract<AgentEvent, { type: 'agent.tool_progress' }>,
+): RunPart[] {
+  if (!event.workspaceId) return parts
+  return parts.map((part) =>
+    part.kind === 'tool' && part.id === event.toolCallId && part.state === 'running'
+      ? { ...part, workspaceId: event.workspaceId ?? undefined }
+      : part,
+  )
+}
+
 function mergeToolResult(
   parts: RunPart[],
   event: Extract<AgentEvent, { type: 'agent.tool_result' }>,
@@ -194,12 +226,19 @@ function mergeToolResult(
       state,
       latencyMs: event.latencyMs ?? null,
       summary: event.summary,
+      logTail: event.logTail ?? undefined,
     }
     return insertPart(parts, part)
   }
   return parts.map((part, i) =>
     i === index && part.kind === 'tool'
-      ? { ...part, state, latencyMs: event.latencyMs ?? null, summary: event.summary }
+      ? {
+          ...part,
+          state,
+          latencyMs: event.latencyMs ?? null,
+          summary: event.summary,
+          logTail: event.logTail ?? undefined,
+        }
       : part,
   )
 }

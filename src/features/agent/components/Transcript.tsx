@@ -9,7 +9,7 @@ import type {
 } from '@/shared/api/generated/types.gen'
 
 import { agentName } from '../lib/labels'
-import { toolState } from '../lib/stream'
+import { isSandboxTool, toolState } from '../lib/stream'
 import type { AgentInterrupt } from '../schemas/events'
 import type { LiveRun as LiveRunModel, PendingTurn, ToolPart } from '../types'
 import { AgentProposalCard } from './ProposalCard'
@@ -73,15 +73,7 @@ export function Transcript({
   )
 }
 
-function UserTurn({
-  text,
-  at,
-  sending,
-}: {
-  text: string
-  at: string | number
-  sending?: boolean
-}) {
+function UserTurn({ text, at, sending }: { text: string; at: string | number; sending?: boolean }) {
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="bg-sunken max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap">
@@ -121,21 +113,13 @@ function AssistantTurn({
       </p>
       <MarkdownText text={message.text} className="text-sm" />
       {interrupt && message.runId && message.runId === run?.id && (
-        <InterruptCard
-          runId={message.runId}
-          sessionId={run.sessionId}
-          interrupt={interrupt}
-        />
+        <InterruptCard runId={message.runId} sessionId={run.sessionId} interrupt={interrupt} />
       )}
       {message.proposalId && (
-        <AgentProposalCard
-          arcId={arcId}
-          proposalId={message.proposalId}
-          report={run?.report}
-        />
+        <AgentProposalCard arcId={arcId} proposalId={message.proposalId} report={run?.report} />
       )}
       {sources.length > 0 && <Sources sources={sources} />}
-      {toolCalls.length > 0 && <RecordedTools calls={toolCalls} />}
+      {toolCalls.length > 0 && <RecordedTools calls={toolCalls} arcId={arcId} />}
       <RunFooter run={run} />
     </div>
   )
@@ -162,7 +146,10 @@ function RunFooter({ run }: { run?: AgentRunOut }) {
   const micros = run.costMicros ?? 0
   if (tokens === 0 && micros === 0) return null
   return (
-    <p className="text-2xs text-ink-4" title={run.workflowId ? `Workflow ${run.workflowId}` : undefined}>
+    <p
+      className="text-2xs text-ink-4"
+      title={run.workflowId ? `Workflow ${run.workflowId}` : undefined}
+    >
       {tokens > 0 && <span>{tokens.toLocaleString()} tokens</span>}
       {tokens > 0 && micros > 0 && <span aria-hidden> · </span>}
       {micros > 0 && <span>${(micros / 1_000_000).toFixed(4)}</span>}
@@ -200,20 +187,39 @@ function Sources({ sources }: { sources: Record<string, unknown>[] }) {
   )
 }
 
-/** Tool calls are the only step record the backend keeps; show them without inventing chips. */
-function RecordedTools({ calls }: { calls: AgentToolCallOut[] }) {
+/**
+ * Tool calls are the only step record the backend keeps; show them without inventing chips.
+ * Sandbox checks stay visible below the group: their saved output ("Show output") is the evidence
+ * a reviewer looks for, so it should not hide behind "N tool calls".
+ */
+function RecordedTools({ calls, arcId }: { calls: AgentToolCallOut[]; arcId: string }) {
+  const checks = calls.filter((call) => isSandboxTool(call.tool))
+  const step = (call: AgentToolCallOut) => (
+    <ToolStep
+      key={call.id}
+      part={toToolPart(call)}
+      runId={call.runId ?? undefined}
+      arcId={arcId}
+      dense
+    />
+  )
   return (
-    <details className="group">
-      <summary className="text-2xs text-ink-3 hover:text-ink-2 inline-flex h-5 cursor-pointer list-none items-center gap-1 rounded-sm px-1 [&::-webkit-details-marker]:hidden">
-        <ChevronRight className="size-3 transition-transform group-open:rotate-90" />
-        {calls.length} tool call{calls.length === 1 ? '' : 's'}
-      </summary>
-      <div className="mt-1 space-y-1 pl-4">
-        {calls.map((call) => (
-          <ToolStep key={call.id} part={toToolPart(call)} dense />
-        ))}
-      </div>
-    </details>
+    <div className="space-y-1">
+      <details className="group">
+        <summary className="text-2xs text-ink-3 hover:text-ink-2 inline-flex h-5 cursor-pointer list-none items-center gap-1 rounded-sm px-1 [&::-webkit-details-marker]:hidden">
+          <ChevronRight className="size-3 transition-transform group-open:rotate-90" />
+          {calls.length} tool call{calls.length === 1 ? '' : 's'}
+        </summary>
+        <div className="mt-1 space-y-1 pl-4">
+          {calls.filter((call) => !isSandboxTool(call.tool)).map(step)}
+        </div>
+      </details>
+      {checks.length > 0 && (
+        <div className="space-y-1" data-testid="recorded-checks">
+          {checks.map(step)}
+        </div>
+      )}
+    </div>
   )
 }
 

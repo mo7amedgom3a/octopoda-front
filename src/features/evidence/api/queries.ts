@@ -8,6 +8,7 @@ import {
   getRunV1RunsRunGet,
   getScanPolicyV1ProjectsProjectScanPolicyGet,
   listFindingsV1ArchitecturesArchitectureFindingsGet,
+  listModelsV1CostModelsGet,
   listProfilesV1CostProfilesGet,
   listVersionsV1ArchitecturesArchitectureVersionsGet,
   unwrap,
@@ -105,6 +106,13 @@ export const profilesQuery = () =>
     queryKey: keys.costProfiles(),
     queryFn: () => unwrap(listProfilesV1CostProfilesGet({ throwOnError: true })),
     staleTime: 5 * 60_000,
+  })
+
+export const modelsQuery = () =>
+  queryOptions({
+    queryKey: keys.costModels(),
+    queryFn: () => unwrap(listModelsV1CostModelsGet({ throwOnError: true })),
+    staleTime: 60 * 60_000,
   })
 
 export const scanPolicyQuery = (projectId: string) =>

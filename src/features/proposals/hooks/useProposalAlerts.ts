@@ -3,11 +3,7 @@ import { useEffect } from 'react'
 import { toast } from 'sonner'
 
 import { isOwnChangeSet } from '@/services/own-changes'
-import {
-  isAgentChatVisible,
-  isAgentRunActive,
-  isOwnAgentProposal,
-} from '@/services/own-proposals'
+import { isAgentChatVisible, isAgentRunActive, isOwnAgentProposal } from '@/services/own-proposals'
 import { onRealtime } from '@/services/realtime.service'
 
 /** A new proposal from someone (or something) else: say so, with a way to review it. */

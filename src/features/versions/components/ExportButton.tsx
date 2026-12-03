@@ -35,7 +35,9 @@ export function ExportButton({
     if (!exportId || !job.data) return
     if (job.data.status === 'failed') {
       toast.error('Terraform export failed', {
-        description: String(job.data.diagnostics?.[0]?.message ?? 'The job did not produce a module.'),
+        description: String(
+          job.data.diagnostics?.[0]?.message ?? 'The job did not produce a module.',
+        ),
       })
       // The job is terminal; clearing the id re-enables the button.
       // eslint-disable-next-line react-hooks/set-state-in-effect

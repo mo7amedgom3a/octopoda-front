@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Archive, ArchiveRestore, Network, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
 import { RelativeTime } from '@/components/data'
@@ -33,8 +33,19 @@ const REGIONS = [
 ]
 const ENVIRONMENTS: Environment[] = ['prod', 'staging', 'dev', 'other']
 
-/** Project page: its architectures and sync health (FE-01). */
-export function ProjectScreen({ projectId }: { projectId: string }) {
+/**
+ * Project page: its architectures and sync health (FE-01). Cost and findings come in through slots
+ * (the insights feature owns them): `summary` above the list, `rowStats` inside each row.
+ */
+export function ProjectScreen({
+  projectId,
+  summary,
+  rowStats,
+}: {
+  projectId: string
+  summary?: ReactNode
+  rowStats?: (architectureId: string) => ReactNode
+}) {
   const project = useQuery(projectQuery(projectId))
   const architectures = useQuery(architecturesQuery(projectId))
   const health = useQuery({ ...syncHealthQuery(projectId), retry: false })
@@ -68,13 +79,13 @@ export function ProjectScreen({ projectId }: { projectId: string }) {
           }
           description={
             <span className="flex items-center gap-2">
-              <Link to="/" className="hover:text-ink">
+              <Link to="/projects" className="hover:text-ink">
                 Projects
               </Link>
               {health.data && (
-                <Link to="/projects/$projectId" params={{ projectId }} aria-label="Sync health">
+                <span aria-label="Sync health">
                   <StatusBadge kind="sync" value={health.data.status} />
-                </Link>
+                </span>
               )}
             </span>
           }
@@ -88,6 +99,7 @@ export function ProjectScreen({ projectId }: { projectId: string }) {
             )
           }
         >
+          {summary && <div className="mb-6">{summary}</div>}
           <PageStates
             query={architectures}
             isEmpty={(as) => as.length === 0}
@@ -123,6 +135,7 @@ export function ProjectScreen({ projectId }: { projectId: string }) {
                         <p className="text-ink-3 truncate text-sm">{a.description}</p>
                       )}
                     </Link>
+                    {rowStats?.(a.id)}
                     <Badge variant="outline" className="font-mono">
                       {a.provider} · {a.region}
                     </Badge>

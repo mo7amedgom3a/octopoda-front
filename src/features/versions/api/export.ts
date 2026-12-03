@@ -31,9 +31,7 @@ export function exportQuery(exportId: string | null) {
   return queryOptions({
     queryKey: ['export', exportId],
     queryFn: () =>
-      unwrap(
-        getExportV1ExportsExportIdGet({ path: { export_id: exportId! }, throwOnError: true }),
-      ),
+      unwrap(getExportV1ExportsExportIdGet({ path: { export_id: exportId! }, throwOnError: true })),
     enabled: Boolean(exportId),
     refetchInterval: (query) => {
       const status = query.state.data?.status

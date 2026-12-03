@@ -31,6 +31,10 @@ export interface ToolPart {
   summary?: unknown
   /** The stored result, when this part came from the transcript instead of the stream. */
   result?: unknown
+  /** A sandbox check's shell (`ws_…`), known once it starts (`agent.tool_progress`). */
+  workspaceId?: string
+  /** A sandbox check's session log, once it has finished (stream frame or stored result). */
+  logTail?: string
 }
 
 export interface ProposalPart {

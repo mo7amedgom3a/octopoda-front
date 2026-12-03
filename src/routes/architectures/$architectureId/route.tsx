@@ -1,17 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { createFileRoute, Link, Outlet, useRouterState } from '@tanstack/react-router'
-import {
-  Bot,
-  Code2,
-  FileUp,
-  GitPullRequestArrow,
-  History,
-  Network,
-  ShieldCheck,
-  Workflow,
-} from 'lucide-react'
+import { createFileRoute, Outlet, useRouterState } from '@tanstack/react-router'
 
-import { RailItem, StudioLayout } from '@/components/layout'
+import { StudioLayout } from '@/components/layout'
 import { AgentPanel, useAgentStream } from '@/features/agent'
 import { StudioHeader, StudioPanel } from '@/features/architecture-canvas'
 import { GraphConflictBanner } from '@/features/change-sets'
@@ -21,21 +11,10 @@ import {
   useOpenProposalId,
   useProposalAlerts,
 } from '@/features/proposals'
+import { useFollowScans } from '@/features/evidence'
+import { QuickCommands, SandboxControls, StartSandbox, useSandboxShells } from '@/features/sandbox'
+import { DockToggle, TerminalDock } from '@/features/terminal'
 import { useGraphSync } from '@/services/graph-sync'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
-import { TerraformIcon } from '@/features/versions'
-
-const RAIL = [
-  { to: '/architectures/$architectureId', label: 'Canvas', icon: Workflow, exact: true },
-  { to: '/architectures/$architectureId/code', label: '.octo', icon: Code2 },
-  { to: '/architectures/$architectureId/terraform', label: 'Terraform', icon: TerraformIcon },
-  { to: '/architectures/$architectureId/proposals', label: 'Proposals', icon: GitPullRequestArrow },
-  { to: '/architectures/$architectureId/versions', label: 'Versions', icon: History },
-  { to: '/architectures/$architectureId/evidence', label: 'Evidence', icon: ShieldCheck },
-  { to: '/architectures/$architectureId/imports', label: 'Imports', icon: FileUp },
-  { to: '/architectures/$architectureId/sync-health', label: 'Sync health', icon: Network },
-  { to: '/architectures/$architectureId/agent', label: 'Agent', icon: Bot },
-] as const
 
 export const Route = createFileRoute('/architectures/$architectureId')({
   component: function ArchitectureStudio() {
@@ -43,35 +22,38 @@ export const Route = createFileRoute('/architectures/$architectureId')({
     const live = useGraphSync(architectureId)
     useAgentStream(architectureId)
     useProposalAlerts(architectureId)
+    useSandboxShells(architectureId)
+    useFollowScans(architectureId)
     const reviewing = useOpenProposalId()
     const proposals = useQuery(proposalsQuery(architectureId))
     const openProposals = proposals.data?.filter((p) => p.status === 'open').length ?? 0
-    // The /agent page is the chat: no second copy of it in the side panel.
-    const onAgentPage = useRouterState({
-      select: (state) => state.location.pathname.endsWith('/agent'),
-    })
+    const pathname = useRouterState({ select: (state) => state.location.pathname })
+    // The /agent page is the chat (no second copy in the side panel); dashboards and the terminal
+    // want the width.
+    const hidePanel = /\/(agent|overview|cost|terminal)\/?$/.test(pathname)
+    // The Terminal page is the dock at full height: same component, so shells keep running.
+    const terminalPage = /\/terminal\/?$/.test(pathname)
     return (
       <StudioLayout
-        header={<StudioHeader arcId={architectureId} live={live} />}
-        rail={RAIL.map((item) => (
-          <Tooltip key={item.to}>
-            <TooltipTrigger asChild>
-              <Link
-                to={item.to}
-                params={{ architectureId }}
-                activeOptions={{ exact: 'exact' in item }}
-                aria-label={item.label}
-              >
-                {({ isActive }) => (
-                  <RailItem icon={item.icon} label={item.label} active={isActive} />
-                )}
-              </Link>
-            </TooltipTrigger>
-            <TooltipContent side="right">{item.label}</TooltipContent>
-          </Tooltip>
-        ))}
+        header={
+          <StudioHeader
+            arcId={architectureId}
+            live={live}
+            actions={terminalPage ? undefined : <DockToggle arcId={architectureId} />}
+          />
+        }
+        drawer={
+          <TerminalDock
+            arcId={architectureId}
+            variant={terminalPage ? 'page' : 'drawer'}
+            actions={<SandboxControls arcId={architectureId} />}
+            emptyAction={<StartSandbox arcId={architectureId} />}
+            shellBar={(tab) => <QuickCommands tab={tab} />}
+          />
+        }
+        fill={terminalPage}
         panel={
-          onAgentPage ? undefined : (
+          hidePanel ? undefined : (
             <StudioPanel
               arcId={architectureId}
               agent={<AgentPanel arcId={architectureId} />}

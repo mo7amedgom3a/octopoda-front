@@ -1,5 +1,5 @@
 import { Button } from '@/shared/ui/button'
-import { RelativeTime } from '@/components/data'
+import { formatCents, RelativeTime } from '@/components/data'
 import { cn } from '@/shared/lib/utils'
 
 import { versionAuthor, versionSource } from '../lib/presentation'
@@ -14,6 +14,8 @@ export function VersionTimeline({
   hasMore,
   loadingMore,
   onLoadMore,
+  costs,
+  currency = 'USD',
 }: {
   versions: Version[]
   from: Version | null
@@ -22,6 +24,9 @@ export function VersionTimeline({
   hasMore: boolean
   loadingMore: boolean
   onLoadMore: () => void
+  /** Saved monthly estimate per version id, where one exists. */
+  costs?: Map<string, number>
+  currency?: string
 }) {
   return (
     <section
@@ -73,6 +78,14 @@ export function VersionTimeline({
                     {isTo && (
                       <span className="text-2xs text-blue-fg bg-blue-bg rounded-full px-1.5">
                         to
+                      </span>
+                    )}
+                    {costs?.has(version.id) && (
+                      <span
+                        className="tabular text-ink-2 ml-auto text-xs"
+                        title="Saved monthly estimate"
+                      >
+                        {formatCents(costs.get(version.id)!, currency)}/mo
                       </span>
                     )}
                   </span>

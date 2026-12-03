@@ -105,7 +105,11 @@ export function InterruptCard({
       ) : (
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <Button size="sm" onClick={() => submit({ approve: true })} disabled={resume.isPending}>
-            {resume.isPending ? <Loader2 className="size-3 animate-spin" /> : <Check className="size-3" />}
+            {resume.isPending ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : (
+              <Check className="size-3" />
+            )}
             Approve
           </Button>
           <Button

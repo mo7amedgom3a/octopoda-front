@@ -32,6 +32,11 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/v1': { target: api, changeOrigin: true, ws: true },
         '/health': { target: api, changeOrigin: true },
+        // Terminal gateway on an execution node (e.g. VITE_EXEC_URL=http://<node>), when the API
+        // returns a relative terminal path.
+        ...(env.VITE_EXEC_URL
+          ? { '/exec': { target: env.VITE_EXEC_URL, changeOrigin: true, ws: true } }
+          : {}),
       },
     },
     build: {

@@ -20,7 +20,11 @@ export function useStartAgentSession(projectId: string | undefined, arcId: strin
       return unwrap(
         startSessionV1ProjectsProjectAgentSessionsPost({
           path: { project: projectId },
-          body: { architectureId: arcId, title: title?.slice(0, 200) || undefined, client: 'studio' },
+          body: {
+            architectureId: arcId,
+            title: title?.slice(0, 200) || undefined,
+            client: 'studio',
+          },
           throwOnError: true,
         }),
       )
@@ -61,9 +65,7 @@ export function useSendAgentMessage() {
 export function useCancelAgentRun() {
   return useMutation({
     mutationFn: (runId: string) =>
-      unwrap(
-        cancelRunV1AgentRunsRunCancelPost({ path: { run: runId }, throwOnError: true }),
-      ),
+      unwrap(cancelRunV1AgentRunsRunCancelPost({ path: { run: runId }, throwOnError: true })),
   })
 }
 

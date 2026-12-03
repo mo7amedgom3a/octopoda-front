@@ -30,3 +30,14 @@ export function formatRelative(date: Date, now = Date.now()) {
   }
   return abs.format(date)
 }
+
+/** Headline money: `$184.20` below $10k, `$18.4K` above (stat tiles, chart centers). */
+export function formatCentsShort(cents: number, currency = 'USD') {
+  if (Math.abs(cents) < 1_000_000) return formatCents(cents, currency)
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(cents / 100)
+}

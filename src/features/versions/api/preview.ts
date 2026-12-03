@@ -1,6 +1,9 @@
 import { queryOptions } from '@tanstack/react-query'
 
-import { previewTerraformV1ArchitecturesArchitectureVersionsVersionTerraformGet, unwrap } from '@/shared/api/sdk'
+import {
+  previewTerraformV1ArchitecturesArchitectureVersionsVersionTerraformGet,
+  unwrap,
+} from '@/shared/api/sdk'
 
 /** Render the deterministic Terraform module for one version, for the read-only editor preview. */
 export function terraformModuleQuery(architectureId: string, versionId: string) {

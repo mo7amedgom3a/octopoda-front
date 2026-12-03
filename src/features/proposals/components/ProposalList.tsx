@@ -26,7 +26,9 @@ export function ProposalList({
   dense?: boolean
 }) {
   if (proposals.length === 0)
-    return <EmptyState icon={Inbox} title="No proposals" description={emptyText} className="py-10" />
+    return (
+      <EmptyState icon={Inbox} title="No proposals" description={emptyText} className="py-10" />
+    )
   return (
     <ul className="divide-y" aria-label="Proposals">
       {proposals.map((p) => (

@@ -86,6 +86,14 @@ export const zAgentSessionOut = z.object({
 });
 
 /**
+ * AgentSessionPageOut
+ */
+export const zAgentSessionPageOut = z.object({
+    data: z.array(zAgentSessionOut),
+    nextCursor: z.string().nullish()
+});
+
+/**
  * AgentSpecOut
  */
 export const zAgentSpecOut = z.object({
@@ -104,6 +112,21 @@ export const zAgentStartSessionIn = z.object({
     architectureId: z.string().min(1).max(64),
     title: z.string().max(200).nullish(),
     client: z.string().max(64).optional().default('studio')
+});
+
+/**
+ * AgentTerminalTicketOut
+ *
+ * Same shape as a scan's terminal ticket; the ticket is read-only (``mode: view``).
+ */
+export const zAgentTerminalTicketOut = z.object({
+    ticket: z.string(),
+    workspaceId: z.string(),
+    path: z.string(),
+    url: z.string().nullable(),
+    protocol: z.string(),
+    expiresAt: z.iso.datetime(),
+    ttlSeconds: z.int()
 });
 
 /**
@@ -182,6 +205,28 @@ export const zAgentCatalogOut = z.object({
 });
 
 /**
+ * ArchitectureRefOut
+ */
+export const zArchitectureRefOut = z.object({
+    id: z.string(),
+    name: z.string(),
+    projectId: z.string(),
+    projectName: z.string(),
+    environment: z.string(),
+    region: z.string()
+});
+
+/**
+ * ArchitectureCostOut
+ */
+export const zArchitectureCostOut = z.object({
+    architecture: zArchitectureRefOut,
+    monthlyCents: z.int(),
+    priceDate: z.iso.date().nullable(),
+    byCategory: z.record(z.string(), z.int())
+});
+
+/**
  * ArtifactOut
  */
 export const zArtifactOut = z.object({
@@ -232,11 +277,31 @@ export const zAttemptPageOut = z.object({
 });
 
 /**
+ * BedrockModelOut
+ */
+export const zBedrockModelOut = z.object({
+    id: z.string(),
+    label: z.string(),
+    inputPerMillion: z.number(),
+    outputPerMillion: z.number()
+});
+
+/**
  * Body_start_import_v1_projects__project__imports_post
  */
 export const zBodyStartImportV1ProjectsProjectImportsPost = z.object({
     architecture: z.string().min(1).max(64),
     file: z.string()
+});
+
+/**
+ * BreakdownOut
+ */
+export const zBreakdownOut = z.object({
+    key: z.string(),
+    label: z.string(),
+    monthlyCents: z.int(),
+    architectures: z.int()
 });
 
 /**
@@ -424,6 +489,46 @@ export const zCostLineOut = z.object({
 });
 
 /**
+ * CostPointOut
+ */
+export const zCostPointOut = z.object({
+    versionId: z.string(),
+    seq: z.int(),
+    label: z.string(),
+    createdAt: z.iso.datetime(),
+    totalCents: z.int().nullable()
+});
+
+/**
+ * CostHistoryOut
+ */
+export const zCostHistoryOut = z.object({
+    currency: z.string(),
+    data: z.array(zCostPointOut)
+});
+
+/**
+ * CostRankOut
+ */
+export const zCostRankOut = z.object({
+    architecture: zArchitectureRefOut,
+    monthlyCents: z.int()
+});
+
+/**
+ * CostStatus
+ *
+ * Why an architecture does (or does not) carry a monthly cost on a dashboard.
+ */
+export const zCostStatus = z.enum([
+    'priced',
+    'not_scanned',
+    'unsupported_region',
+    'unsupported_provider',
+    'no_estimate'
+]);
+
+/**
  * CoverageOut
  */
 export const zCoverageOut = z.object({
@@ -577,6 +682,20 @@ export const zEvidenceAttachIn = z.object({
 });
 
 /**
+ * ExpiringWaiverOut
+ */
+export const zExpiringWaiverOut = z.object({
+    architectureId: z.string(),
+    architectureName: z.string(),
+    findingId: z.string().nullable(),
+    ruleId: z.string().nullable(),
+    title: z.string().nullable(),
+    severity: z.string().nullable(),
+    reason: z.string(),
+    expiresAt: z.iso.datetime()
+});
+
+/**
  * ExportJobOut
  */
 export const zExportJobOut = z.object({
@@ -590,6 +709,24 @@ export const zExportJobOut = z.object({
     downloadUrl: z.string().nullish(),
     createdAt: z.iso.datetime(),
     finishedAt: z.iso.datetime().nullish()
+});
+
+/**
+ * ExportJobPageOut
+ */
+export const zExportJobPageOut = z.object({
+    data: z.array(zExportJobOut),
+    nextCursor: z.string().nullish()
+});
+
+/**
+ * FilesWrittenOut
+ */
+export const zFilesWrittenOut = z.object({
+    path: z.string(),
+    files: z.int(),
+    bytes: z.int(),
+    source: z.string()
 });
 
 /**
@@ -1030,6 +1167,17 @@ export const zOutlineEdgeOut = z.object({
 });
 
 /**
+ * OverviewCountsOut
+ */
+export const zOverviewCountsOut = z.object({
+    projects: z.int(),
+    architectures: z.int(),
+    versionsLast7Days: z.int(),
+    openProposals: z.int(),
+    pricedArchitectures: z.int()
+});
+
+/**
  * Ownership
  */
 export const zOwnership = z.object({
@@ -1162,8 +1310,13 @@ export const zProfile = z.enum(['small', 'medium']);
  */
 export const zCreateWorkspaceIn = z.object({
     profile: zProfile.optional().default('small'),
-    image: z.enum(['base', 'terraform']).optional().default('terraform'),
-    ttlMinutes: z.int().gte(5).lte(480).nullish()
+    image: z.enum([
+        'base',
+        'terraform',
+        'workbench'
+    ]).optional().default('terraform'),
+    ttlMinutes: z.int().gte(5).lte(480).nullish(),
+    architecture: z.string().max(64).nullish()
 });
 
 /**
@@ -1409,6 +1562,18 @@ export const zOrgOut = z.object({
 });
 
 /**
+ * RuleCountOut
+ */
+export const zRuleCountOut = z.object({
+    ruleId: z.string(),
+    tool: z.string(),
+    severity: z.string(),
+    title: z.string(),
+    count: z.int(),
+    architectures: z.int()
+});
+
+/**
  * RunStepOut
  */
 export const zRunStepOut = z.object({
@@ -1530,6 +1695,44 @@ export const zSeverity = z.enum([
     'low',
     'info'
 ]);
+
+/**
+ * SeverityCountsOut
+ */
+export const zSeverityCountsOut = z.object({
+    critical: z.int().optional().default(0),
+    high: z.int().optional().default(0),
+    medium: z.int().optional().default(0),
+    low: z.int().optional().default(0),
+    info: z.int().optional().default(0),
+    total: z.int().optional().default(0)
+});
+
+/**
+ * ArchitectureFindingsOut
+ */
+export const zArchitectureFindingsOut = z.object({
+    architecture: zArchitectureRefOut,
+    findings: zSeverityCountsOut,
+    waived: z.int(),
+    lastScanAt: z.iso.datetime().nullable(),
+    lastRunStatus: z.string().nullable(),
+    scanningRunId: z.string().nullish(),
+    scannedVersionId: z.string().nullable()
+});
+
+/**
+ * SecuritySummaryOut
+ */
+export const zSecuritySummaryOut = z.object({
+    findings: zSeverityCountsOut,
+    waived: z.int(),
+    scannedArchitectures: z.int(),
+    unscannedArchitectures: z.int(),
+    byArchitecture: z.array(zArchitectureFindingsOut),
+    topRules: z.array(zRuleCountOut),
+    expiringWaivers: z.array(zExpiringWaiverOut)
+});
 
 /**
  * Side
@@ -1852,6 +2055,14 @@ export const zImportJobOut = z.object({
     createdAt: z.iso.datetime(),
     startedAt: z.iso.datetime().nullish(),
     finishedAt: z.iso.datetime().nullish()
+});
+
+/**
+ * ImportJobPageOut
+ */
+export const zImportJobPageOut = z.object({
+    data: z.array(zImportJobOut),
+    nextCursor: z.string().nullish()
 });
 
 /**
@@ -2205,6 +2416,7 @@ export const zWorkspaceErrorOut = z.object({
 export const zWorkspaceOut = z.object({
     id: z.string(),
     projectId: z.string(),
+    architectureId: z.string().nullish(),
     status: z.string(),
     profile: z.string(),
     image: z.string(),
@@ -2223,6 +2435,18 @@ export const zWorkspaceOut = z.object({
  */
 export const zWorkspaceListOut = z.object({
     items: z.array(zWorkspaceOut)
+});
+
+/**
+ * WriteFilesIn
+ *
+ * Load Terraform: render the architecture into the sandbox. Give a version or a proposal, or
+ * neither for the live head.
+ */
+export const zWriteFilesIn = z.object({
+    architecture: z.string().max(64).nullish(),
+    version: z.string().max(64).nullish(),
+    proposal: z.string().max(64).nullish()
 });
 
 /**
@@ -2397,6 +2621,112 @@ export const zMeOut = z.object({
     actor: zAppModulesIdentityApiSchemasActorOut,
     memberships: z.array(zMembershipOut),
     scopes: z.array(z.string())
+});
+
+/**
+ * ActorOut
+ */
+export const zAppModulesInsightsApiSchemasActorOut = z.object({
+    type: z.string(),
+    id: z.string(),
+    name: z.string().nullish(),
+    client: z.string().nullish()
+});
+
+/**
+ * ActivityOut
+ */
+export const zActivityOut = z.object({
+    id: z.string(),
+    occurredAt: z.iso.datetime(),
+    action: z.string(),
+    outcome: z.string().nullable(),
+    actor: zAppModulesInsightsApiSchemasActorOut,
+    subjectType: z.string(),
+    subjectId: z.string(),
+    projectId: z.string().nullable(),
+    architectureId: z.string().nullable()
+});
+
+/**
+ * LatestVersionOut
+ */
+export const zLatestVersionOut = z.object({
+    id: z.string(),
+    seq: z.int(),
+    label: z.string(),
+    message: z.string(),
+    createdAt: z.iso.datetime(),
+    createdBy: zAppModulesInsightsApiSchemasActorOut
+});
+
+/**
+ * ArchitectureSummaryOut
+ */
+export const zArchitectureSummaryOut = z.object({
+    id: z.string(),
+    name: z.string(),
+    projectId: z.string(),
+    projectName: z.string(),
+    provider: z.string(),
+    region: z.string(),
+    environment: z.string(),
+    createdAt: z.iso.datetime(),
+    latestVersion: zLatestVersionOut.nullable(),
+    monthlyCents: z.int().nullable(),
+    currency: z.string(),
+    priceDate: z.iso.date().nullable(),
+    costStatus: zCostStatus,
+    findings: zSeverityCountsOut,
+    waivedFindings: z.int(),
+    lastScanAt: z.iso.datetime().nullable(),
+    lastRunStatus: z.string().nullable(),
+    scanningRunId: z.string().nullish(),
+    openProposals: z.int(),
+    syncStatus: z.string().nullable()
+});
+
+/**
+ * ArchitectureListOut
+ */
+export const zArchitectureListOut = z.object({
+    data: z.array(zArchitectureSummaryOut)
+});
+
+/**
+ * OverviewOut
+ */
+export const zOverviewOut = z.object({
+    counts: zOverviewCountsOut,
+    totalMonthlyCents: z.int(),
+    currency: z.string(),
+    findings: zSeverityCountsOut,
+    syncByStatus: z.record(z.string(), z.int()),
+    topCost: z.array(zCostRankOut),
+    activityVisible: z.boolean(),
+    recentActivity: z.array(zActivityOut)
+});
+
+/**
+ * UnpricedOut
+ */
+export const zAppModulesInsightsApiSchemasUnpricedOut = z.object({
+    architecture: zArchitectureRefOut,
+    costStatus: zCostStatus
+});
+
+/**
+ * CostSummaryOut
+ */
+export const zCostSummaryOut = z.object({
+    totalMonthlyCents: z.int(),
+    currency: z.string(),
+    byEnvironment: z.array(zBreakdownOut),
+    byRegion: z.array(zBreakdownOut),
+    byProject: z.array(zBreakdownOut),
+    byCategory: z.array(zBreakdownOut),
+    byArchitecture: z.array(zArchitectureCostOut),
+    unpricedArchitectures: z.array(zAppModulesInsightsApiSchemasUnpricedOut)
 });
 
 /**
@@ -3101,6 +3431,20 @@ export const zStartImportV1ProjectsProjectImportsPostPath = z.object({
  */
 export const zStartImportV1ProjectsProjectImportsPostResponse = zImportJobOut;
 
+export const zListImportsV1ArchitecturesArchitectureImportsGetPath = z.object({
+    architecture: z.string().min(1).max(64)
+});
+
+export const zListImportsV1ArchitecturesArchitectureImportsGetQuery = z.object({
+    limit: z.int().gte(1).lte(100).optional().default(50),
+    cursor: z.string().nullish()
+});
+
+/**
+ * Successful Response
+ */
+export const zListImportsV1ArchitecturesArchitectureImportsGetResponse = zImportJobPageOut;
+
 export const zGetImportV1ImportsImportIdGetPath = z.object({
     import_id: z.string().min(1).max(64)
 });
@@ -3139,6 +3483,20 @@ export const zStartExportV1ArchitecturesArchitectureVersionsVersionExportsPostPa
  * Successful Response
  */
 export const zStartExportV1ArchitecturesArchitectureVersionsVersionExportsPostResponse = zExportJobOut;
+
+export const zListExportsV1ArchitecturesArchitectureExportsGetPath = z.object({
+    architecture: z.string().min(1).max(64)
+});
+
+export const zListExportsV1ArchitecturesArchitectureExportsGetQuery = z.object({
+    limit: z.int().gte(1).lte(100).optional().default(50),
+    cursor: z.string().nullish()
+});
+
+/**
+ * Successful Response
+ */
+export const zListExportsV1ArchitecturesArchitectureExportsGetResponse = zExportJobPageOut;
 
 export const zPreviewTerraformV1ArchitecturesArchitectureVersionsVersionTerraformGetPath = z.object({
     architecture: z.string(),
@@ -3323,6 +3681,13 @@ export const zPutScanPolicyV1ProjectsProjectScanPolicyPutResponse = zScanPolicyO
  */
 export const zListProfilesV1CostProfilesGetResponse = z.array(zUsageProfileOut);
 
+/**
+ * Response List Models V1 Cost Models Get
+ *
+ * Successful Response
+ */
+export const zListModelsV1CostModelsGetResponse = z.array(zBedrockModelOut);
+
 export const zEstimateV1CostEstimatesPostBody = zEstimateIn;
 
 /**
@@ -3488,6 +3853,20 @@ export const zStartSessionV1ProjectsProjectAgentSessionsPostPath = z.object({
  */
 export const zStartSessionV1ProjectsProjectAgentSessionsPostResponse = zAgentSessionOut;
 
+export const zListAgentSessionsV1ArchitecturesArchitectureAgentSessionsGetPath = z.object({
+    architecture: z.string().min(1).max(64)
+});
+
+export const zListAgentSessionsV1ArchitecturesArchitectureAgentSessionsGetQuery = z.object({
+    limit: z.int().gte(1).lte(100).optional().default(50),
+    cursor: z.string().nullish()
+});
+
+/**
+ * Successful Response
+ */
+export const zListAgentSessionsV1ArchitecturesArchitectureAgentSessionsGetResponse = zAgentSessionPageOut;
+
 export const zGetSessionV1AgentSessionsSessionGetPath = z.object({
     session: z.string().min(1).max(64)
 });
@@ -3520,6 +3899,16 @@ export const zGetRunV1AgentRunsRunGetPath = z.object({
  * Successful Response
  */
 export const zGetRunV1AgentRunsRunGetResponse = zAgentRunOut;
+
+export const zCreateToolCallTerminalTicketV1AgentRunsRunToolCallsCallTerminalTicketPostPath = z.object({
+    call: z.string().min(1).max(64),
+    run: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zCreateToolCallTerminalTicketV1AgentRunsRunToolCallsCallTerminalTicketPostResponse = zAgentTerminalTicketOut;
 
 export const zCancelRunV1AgentRunsRunCancelPostPath = z.object({
     run: z.string().min(1).max(64)
@@ -3653,6 +4042,15 @@ export const zCreateWorkspaceV1ProjectsProjectWorkspacesPostPath = z.object({
  */
 export const zCreateWorkspaceV1ProjectsProjectWorkspacesPostResponse = zWorkspaceOut;
 
+export const zGetArchitectureWorkspaceV1ArchitecturesArchitectureWorkspaceGetPath = z.object({
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zGetArchitectureWorkspaceV1ArchitecturesArchitectureWorkspaceGetResponse = zWorkspaceOut;
+
 export const zDeleteWorkspaceV1WorkspacesWorkspaceDeletePath = z.object({
     workspace: z.string().min(1).max(64)
 });
@@ -3689,6 +4087,17 @@ export const zStartWorkspaceV1WorkspacesWorkspaceStartPostPath = z.object({
  */
 export const zStartWorkspaceV1WorkspacesWorkspaceStartPostResponse = zWorkspaceOut;
 
+export const zWriteWorkspaceFilesV1WorkspacesWorkspaceFilesPostBody = zWriteFilesIn;
+
+export const zWriteWorkspaceFilesV1WorkspacesWorkspaceFilesPostPath = z.object({
+    workspace: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zWriteWorkspaceFilesV1WorkspacesWorkspaceFilesPostResponse = zFilesWrittenOut;
+
 export const zCreateTerminalTicketV1WorkspacesWorkspaceTerminalTicketPostPath = z.object({
     workspace: z.string().min(1).max(64)
 });
@@ -3697,3 +4106,58 @@ export const zCreateTerminalTicketV1WorkspacesWorkspaceTerminalTicketPostPath = 
  * Successful Response
  */
 export const zCreateTerminalTicketV1WorkspacesWorkspaceTerminalTicketPostResponse = zTerminalTicketOut;
+
+export const zListOrgArchitecturesV1OrgsOrgArchitecturesGetPath = z.object({
+    org: z.string().min(1).max(64)
+});
+
+export const zListOrgArchitecturesV1OrgsOrgArchitecturesGetQuery = z.object({
+    projectId: z.string().max(64).nullish(),
+    environment: z.string().max(16).nullish(),
+    region: z.string().max(32).nullish()
+});
+
+/**
+ * Successful Response
+ */
+export const zListOrgArchitecturesV1OrgsOrgArchitecturesGetResponse = zArchitectureListOut;
+
+export const zGetOrgOverviewV1OrgsOrgOverviewGetPath = z.object({
+    org: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zGetOrgOverviewV1OrgsOrgOverviewGetResponse = zOverviewOut;
+
+export const zGetOrgCostSummaryV1OrgsOrgCostSummaryGetPath = z.object({
+    org: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zGetOrgCostSummaryV1OrgsOrgCostSummaryGetResponse = zCostSummaryOut;
+
+export const zGetOrgSecuritySummaryV1OrgsOrgSecuritySummaryGetPath = z.object({
+    org: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zGetOrgSecuritySummaryV1OrgsOrgSecuritySummaryGetResponse = zSecuritySummaryOut;
+
+export const zGetCostHistoryV1ArchitecturesArchitectureCostHistoryGetPath = z.object({
+    architecture: z.string().min(1).max(64)
+});
+
+export const zGetCostHistoryV1ArchitecturesArchitectureCostHistoryGetQuery = z.object({
+    limit: z.int().gte(1).lte(100).nullish()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetCostHistoryV1ArchitecturesArchitectureCostHistoryGetResponse = zCostHistoryOut;

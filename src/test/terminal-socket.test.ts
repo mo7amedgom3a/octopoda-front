@@ -1,4 +1,5 @@
 import { TerminalSocket, terminalUrl, type TerminalTicket } from '@/features/terminal'
+import { ApiError } from '@/shared/api/errors'
 
 class FakeSocket {
   static instances: FakeSocket[] = []
@@ -140,6 +141,38 @@ describe('TerminalSocket', () => {
     expect(statuses).toContain('closed')
     expect(FakeSocket.instances).toHaveLength(1)
     socket.stop()
+  })
+
+  it('hands a closed sandbox to the saved-output fallback when there is one', async () => {
+    const onUnavailable = vi.fn()
+    const { socket, statuses } = build({ onUnavailable })
+    socket.start({ cols: 80, rows: 24 })
+    await flush()
+    FakeSocket.instances[0]!.open()
+    FakeSocket.instances[0]!.drop(4409, 'scan sandbox is not running')
+
+    expect(onUnavailable).toHaveBeenCalledExactlyOnceWith('closed')
+    expect(statuses).not.toContain('closed')
+    expect(FakeSocket.instances).toHaveLength(1)
+  })
+
+  it('treats a 409 ticket (no node terminal here) as unavailable, not an error', async () => {
+    const onUnavailable = vi.fn()
+    const { socket, statuses } = build({
+      onUnavailable,
+      getTicket: async () => {
+        throw new ApiError({
+          status: 409,
+          code: 'OCTO_EV_409_TERMINAL_BACKEND',
+          message: 'Scans run in the node sandbox',
+        })
+      },
+    })
+    socket.start({ cols: 80, rows: 24 })
+    await flush()
+    expect(onUnavailable).toHaveBeenCalledExactlyOnceWith('unsupported')
+    expect(statuses).not.toContain('error')
+    expect(FakeSocket.instances).toHaveLength(0)
   })
 
   it('reports a ticket failure without opening a socket', async () => {

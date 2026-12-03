@@ -133,5 +133,7 @@ function verifyOf(report?: Record<string, unknown> | null) {
 function reviewReasons(report?: Record<string, unknown> | null): string[] {
   const review = asRecord(report?.review)
   const reasons = review?.reasons
-  return Array.isArray(reasons) ? reasons.filter((item): item is string => typeof item === 'string') : []
+  return Array.isArray(reasons)
+    ? reasons.filter((item): item is string => typeof item === 'string')
+    : []
 }

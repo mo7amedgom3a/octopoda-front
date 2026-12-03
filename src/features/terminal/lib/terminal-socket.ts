@@ -6,10 +6,13 @@
  * speaks the same protocol as the execution gateway: binary frames carry terminal bytes, text
  * frames carry JSON control (`connected`, `scan`, `exit`, `pong`).
  */
+import { isApiError } from '@/shared/api/errors'
 import { wsBase } from '@/shared/config/env'
 
 export type TerminalStatus = 'connecting' | 'open' | 'reconnecting' | 'closed' | 'error'
 export type TerminalScanState = 'running' | 'done'
+/** `closed`: the node has no sandbox for it (yet, or any more). `unsupported`: no live terminal here. */
+export type TerminalUnavailable = 'closed' | 'unsupported'
 
 export interface TerminalTicket {
   ticket: string
@@ -31,6 +34,11 @@ interface Options {
   onScanState?: (state: TerminalScanState) => void
   onLatency?: (ms: number) => void
   onExit?: (code: number | null) => void
+  /**
+   * The live shell is gone (the node closed it, or this deployment has no node terminal). When
+   * given, it replaces the "closed" status so the caller can show saved output instead.
+   */
+  onUnavailable?: (reason: TerminalUnavailable) => void
   /** Injected for tests. */
   WebSocketImpl?: typeof WebSocket
   maxAttempts?: number
@@ -89,6 +97,8 @@ export class TerminalSocket {
     if (this.stopped) return
     this.stopped = true
     this.clearTimers()
+    // Tell the gateway to end the shell now (not keep it for a reconnect), freeing its slot.
+    this.control({ type: 'close' })
     this.ws?.close(1000, 'closed by the user')
     this.ws = null
     this.opts.onStatus?.('closed')
@@ -122,6 +132,12 @@ export class TerminalSocket {
       ticket = await this.opts.getTicket()
     } catch (error) {
       if (this.stopped) return
+      // 409: the run has no live terminal here (finished, or scans don't run on a node).
+      if (this.opts.onUnavailable && isApiError(error) && error.isConflict) {
+        this.stopped = true
+        this.opts.onUnavailable('unsupported')
+        return
+      }
       this.status(
         'error',
         error instanceof Error ? error.message : 'The terminal ticket could not be issued.',
@@ -172,7 +188,8 @@ export class TerminalSocket {
       if (this.stopped) return
       if (event.code === CLOSE_NOT_READY) {
         this.stopped = true
-        this.status('closed', 'The sandbox is closed.')
+        if (this.opts.onUnavailable) this.opts.onUnavailable('closed')
+        else this.status('closed', 'The sandbox is closed.')
         return
       }
       if (event.code === CLOSE_LIMIT) {

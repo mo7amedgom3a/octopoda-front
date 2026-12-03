@@ -16,7 +16,8 @@ export const importJobQuery = (jobId: string) =>
     queryKey: keys.importJob(jobId),
     queryFn: () =>
       unwrap(getImportV1ImportsImportIdGet({ path: { import_id: jobId }, throwOnError: true })),
-    refetchInterval: (q) => (RUNNING.has((q.state.data as ImportJobOut | undefined)?.status ?? 'queued') ? 3000 : false),
+    refetchInterval: (q) =>
+      RUNNING.has((q.state.data as ImportJobOut | undefined)?.status ?? 'queued') ? 3000 : false,
   })
 
 /** The job's progress log (the same `job.progress` rows the socket carries). */

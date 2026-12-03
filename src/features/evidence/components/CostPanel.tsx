@@ -5,6 +5,8 @@ import { CostDelta, CostValue } from '@/components/data'
 import { EmptyState, ErrorState, errorMessage } from '@/components/feedback'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { Checkbox } from '@/shared/ui/checkbox'
+import { Input } from '@/shared/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Skeleton } from '@/shared/ui/skeleton'
 import type {
@@ -13,7 +15,7 @@ import type {
   UsageProfileName,
 } from '@/shared/api/sdk'
 
-import { useProfiles } from '../api/hooks'
+import { useModels, useProfiles } from '../api/hooks'
 import { useWhatIfEstimate } from '../api/mutations'
 import { isUnpricedRegion, money } from '../lib/presentation'
 import { TargetLink } from './TargetLink'
@@ -190,14 +192,27 @@ export function CostPanel({
 /** Ephemeral: `POST …/cost-estimate` prices the live graph, so nothing here is stored. */
 function WhatIf({ arcId, estimate }: { arcId: string; estimate: Estimate }) {
   const profiles = useProfiles()
+  const models = useModels()
   const [profile, setProfile] = useState<string>(
     estimate.assumptions.profile ?? profiles.data?.[0]?.name ?? 'growth',
   )
+  const [includeModel, setIncludeModel] = useState(false)
+  const [model, setModel] = useState('claude-3-5-sonnet')
+  const [modelCalls, setModelCalls] = useState('100000')
   const whatIf = useWhatIfEstimate(arcId)
   const result = whatIf.data as AppModulesCostApiSchemasEstimateOut | undefined
 
   function run() {
-    whatIf.mutate({ profile: profile as UsageProfileName })
+    whatIf.mutate({
+      profile: profile as UsageProfileName,
+      usageOverrides: includeModel
+        ? {
+            include_model_tokens: true,
+            model,
+            model_calls_per_month: Math.max(0, Number(modelCalls) || 0),
+          }
+        : {},
+    })
   }
 
   return (
@@ -226,6 +241,38 @@ function WhatIf({ arcId, estimate }: { arcId: string; estimate: Estimate }) {
             {whatIf.isPending ? 'Pricing…' : 'Estimate'}
           </Button>
         </div>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <label className="flex items-center gap-2 text-xs">
+          <Checkbox checked={includeModel} onCheckedChange={(v) => setIncludeModel(v === true)} />
+          Include model inference
+        </label>
+        <Select value={model} onValueChange={setModel} disabled={!includeModel}>
+          <SelectTrigger size="sm" aria-label="Bedrock model" className="w-[190px]">
+            <SelectValue placeholder="Model" />
+          </SelectTrigger>
+          <SelectContent>
+            {(models.data ?? []).map((item) => (
+              <SelectItem key={item.id} value={item.id}>
+                {item.label} · ${item.inputPerMillion}/M in
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Input
+          aria-label="Model calls per month"
+          className="h-8 w-[135px]"
+          type="number"
+          min={0}
+          step={1000}
+          value={modelCalls}
+          onChange={(e) => setModelCalls(e.target.value)}
+          disabled={!includeModel}
+        />
+        <span className="text-2xs text-ink-4">
+          calls/month · model tokens are excluded by default
+        </span>
       </div>
 
       {whatIf.error && !isUnpricedRegion(whatIf.error) && (

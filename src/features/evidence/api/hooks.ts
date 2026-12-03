@@ -4,6 +4,7 @@ import {
   estimateQuery,
   findingQuery,
   findingsQuery,
+  modelsQuery,
   profilesQuery,
   runQuery,
   scanPolicyQuery,
@@ -53,6 +54,10 @@ export function useRun(runId: string | null | undefined) {
 
 export function useProfiles() {
   return useQuery(profilesQuery())
+}
+
+export function useModels() {
+  return useQuery(modelsQuery())
 }
 
 export function useScanPolicy(projectId: string | undefined) {

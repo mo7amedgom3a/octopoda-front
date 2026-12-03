@@ -1,6 +1,23 @@
 import { Inbox, Plus } from 'lucide-react'
 
-import { CodeBlock, CostDelta, CostValue, IdChip, KindIcon, RelativeTime } from '@/components/data'
+import {
+  BreakdownBar,
+  ChartFrame,
+  CostTrendChart,
+  DonutChart,
+  SeverityBar,
+  StatRow,
+  StatTile,
+} from '@/components/charts'
+import {
+  CodeBlock,
+  CostDelta,
+  CostValue,
+  formatCents,
+  IdChip,
+  KindIcon,
+  RelativeTime,
+} from '@/components/data'
 import { ConflictBanner, EmptyState, ErrorState, JobProgress } from '@/components/feedback'
 import { DiffChip, ProvenanceTag, StatusBadge, VerdictPill } from '@/components/status'
 import { ApiError } from '@/shared/api/errors'
@@ -13,6 +30,24 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 
 /** Fixed at module load so render stays pure. */
 const FIVE_MIN_AGO = new Date(Date.now() - 5 * 60_000)
+
+const TREND = [
+  { seq: 1, cents: 120000 },
+  { seq: 2, cents: 134000 },
+  { seq: 3, cents: null },
+  { seq: 4, cents: 151000 },
+  { seq: 5, cents: 148000 },
+  { seq: 6, cents: 184200, label: 'add cache' },
+]
+const CATEGORIES = [
+  { key: 'compute', label: 'Compute', value: 82000 },
+  { key: 'data', label: 'Data', value: 54000 },
+  { key: 'network', label: 'Network', value: 26000 },
+  { key: 'messaging', label: 'Messaging', value: 12000 },
+  { key: 'observability', label: 'Observability', value: 6400 },
+  { key: 'security', label: 'Security', value: 2100 },
+  { key: 'generic', label: 'Generic', value: 900 },
+]
 
 const NEUTRALS = [
   'canvas',
@@ -223,6 +258,34 @@ function Sheet({ dark }: { dark?: boolean }) {
             ))}
           </div>
           <CodeBlock code={'sqs orders-dlq message_retention_seconds=1209600'} />
+        </Section>
+
+        <Section title="Charts">
+          <StatRow>
+            <StatTile
+              label="Monthly cost"
+              value={<CostValue cents={1842000} short />}
+              delta={<CostDelta cents={1240} />}
+              hint="12 architectures"
+            />
+            <StatTile label="Architectures" value="12" hint="3 projects" />
+            <StatTile label="Open proposals" value="4" />
+            <StatTile label="Critical + high" value="7" hint="across 5 architectures" />
+          </StatRow>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <ChartFrame title="Cost by version" caption="Saved estimate of each version">
+              <CostTrendChart points={TREND} />
+            </ChartFrame>
+            <ChartFrame title="Cost by category">
+              <DonutChart items={CATEGORIES} format={(v) => formatCents(v)} centerLabel="$1.8k" />
+            </ChartFrame>
+            <ChartFrame title="Cost by project">
+              <BreakdownBar items={CATEGORIES} format={(v) => formatCents(v)} />
+            </ChartFrame>
+            <ChartFrame title="Findings">
+              <SeverityBar counts={{ critical: 2, high: 5, medium: 11, low: 8, info: 3 }} />
+            </ChartFrame>
+          </div>
         </Section>
 
         <Section title="Canvas node">
