@@ -3,13 +3,12 @@
  * renderers outside the studio (the landing page, static previews). Edges still need handles to
  * attach, so they are present but hidden.
  */
-import { Handle, type NodeProps, Position } from '@xyflow/react'
+import { type NodeProps } from '@xyflow/react'
 import { memo } from 'react'
 
 import type { CanvasNode } from '../model'
 import { ContainerFrame, ResourceCard } from './cards'
-
-const HIDDEN = 'opacity-0! pointer-events-none!'
+import { NodeHandles } from './NodeHandles'
 
 export const StaticResource = memo(function StaticResource({
   data,
@@ -17,8 +16,7 @@ export const StaticResource = memo(function StaticResource({
 }: NodeProps<CanvasNode>) {
   return (
     <ResourceCard data={data} selected={selected}>
-      <Handle type="target" position={Position.Left} isConnectable={false} className={HIDDEN} />
-      <Handle type="source" position={Position.Right} isConnectable={false} className={HIDDEN} />
+      <NodeHandles hidden />
     </ResourceCard>
   )
 })
@@ -27,5 +25,9 @@ export const StaticContainer = memo(function StaticContainer({
   data,
   selected,
 }: NodeProps<CanvasNode>) {
-  return <ContainerFrame data={data} selected={selected} />
+  return (
+    <ContainerFrame data={data} selected={selected}>
+      <NodeHandles hidden />
+    </ContainerFrame>
+  )
 })

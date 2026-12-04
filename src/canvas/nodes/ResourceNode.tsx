@@ -1,4 +1,4 @@
-import { Handle, type NodeProps, Position } from '@xyflow/react'
+import { type NodeProps } from '@xyflow/react'
 import { memo } from 'react'
 
 import { cn } from '@/shared/lib/utils'
@@ -8,9 +8,7 @@ import type { CanvasNode } from '../model'
 import { useCanvasUi } from '../ui-store'
 import { ResourceCard } from './cards'
 import { InlineName } from './InlineName'
-
-const HANDLE =
-  'border-surface! bg-ink-3! size-2.5! opacity-0 transition-opacity group-hover:opacity-100'
+import { NodeHandles } from './NodeHandles'
 
 /** A resource on the studio canvas: the card plus rename, handles and drop feedback. */
 export const ResourceNode = memo(function ResourceNode({
@@ -39,18 +37,7 @@ export const ResourceNode = memo(function ResourceNode({
             />
           }
         >
-          <Handle
-            type="target"
-            position={Position.Left}
-            isConnectable={isConnectable}
-            className={HANDLE}
-          />
-          <Handle
-            type="source"
-            position={Position.Right}
-            isConnectable={isConnectable}
-            className={HANDLE}
-          />
+          <NodeHandles isConnectable={isConnectable} />
         </ResourceCard>
       </TooltipTrigger>
       <TooltipContent side="top">{drop?.reason}</TooltipContent>

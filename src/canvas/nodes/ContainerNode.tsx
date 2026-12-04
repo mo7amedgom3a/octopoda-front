@@ -8,6 +8,7 @@ import type { CanvasNode } from '../model'
 import { useCanvasUi } from '../ui-store'
 import { ContainerFrame } from './cards'
 import { InlineName } from './InlineName'
+import { NodeHandles } from './NodeHandles'
 
 /** VPC, subnet… on the studio canvas: the frame plus rename and a green/red ring while something is dragged over. */
 export const ContainerNode = memo(function ContainerNode({
@@ -43,7 +44,9 @@ export const ContainerNode = memo(function ContainerNode({
               </p>
             )
           }
-        />
+        >
+          <NodeHandles isConnectable={isConnectable} />
+        </ContainerFrame>
       </TooltipTrigger>
       <TooltipContent side="top">{drop?.reason}</TooltipContent>
     </Tooltip>
