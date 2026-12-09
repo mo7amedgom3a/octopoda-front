@@ -20,6 +20,7 @@ import { useEvidenceLive } from '../hooks/useEvidenceLive'
 import { CostSummaryLine } from './CostSummaryLine'
 import { FindingsPanel } from './Findings'
 import { FindingSheet } from './FindingSheet'
+import { QuickChecks } from './QuickChecks'
 import { ScanPanel, ScanPolicyRow } from './ScanPanel'
 
 /** The evidence page's URL state (`?version=&severity=&finding=&run=`). */
@@ -84,7 +85,7 @@ export function EvidenceScreen({
   return (
     <Page
       title="Security"
-      description="What the scanners found in this version. Nothing here changes the graph."
+      description="Quick checks follow every change live; the full scan checks each version once edits settle."
       actions={
         canScan && versionId ? (
           scanning ? (
@@ -138,6 +139,12 @@ export function EvidenceScreen({
         ) : undefined
       }
     >
+      <QuickChecks
+        architectureId={architectureId}
+        projectId={arc.data?.projectId}
+        scanning={scanning}
+      />
+      <div className="h-6" aria-hidden />
       {versions.isError ? (
         <ErrorState error={versions.error} onRetry={() => void versions.refetch()} />
       ) : versions.isPending ? (

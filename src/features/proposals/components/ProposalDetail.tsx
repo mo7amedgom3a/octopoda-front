@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Check, TriangleAlert, X } from 'lucide-react'
+import { ArrowLeft, Check, GitPullRequest, TriangleAlert, X } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -7,6 +7,7 @@ import { RelativeTime } from '@/components/data'
 import { ErrorState, errorMessage, fixHint, ListSkeleton } from '@/components/feedback'
 import { ProvenanceTag, StatusBadge } from '@/components/status'
 import { catalogQuery } from '@/features/architecture-canvas'
+import { GitConflictNotice } from '@/features/git'
 import { STALE } from '@/services/changeset.service'
 import { isApiError } from '@/shared/api/errors'
 import type { ProposalOut } from '@/shared/api/sdk'
@@ -24,7 +25,7 @@ import {
 } from '@/shared/ui/dialog'
 import { Textarea } from '@/shared/ui/textarea'
 
-import { useAcceptProposal, useRejectProposal } from '../api/mutations'
+import { useAcceptProposal, useOpenProposalPr, useRejectProposal } from '../api/mutations'
 import { useProposalReview } from '../hooks/useProposalReview'
 import type { ComponentChange, DiffKind, EdgeChange, FieldChange } from '../lib/ghost'
 import { proposalSource, STATUS_LABEL } from '../lib/source'
@@ -142,6 +143,7 @@ function Detail({
             can’t be accepted as it is; ask for it to be proposed again, or reject it.
           </Notice>
         )}
+        {open && <GitConflictNotice architectureId={p.architectureId} proposalId={p.id} />}
         {review.ghost && !review.ghost.ok && <Notice tone="removed">{review.ghost.reason}</Notice>}
 
         {review.ghost?.ok ? (
@@ -169,7 +171,12 @@ function Detail({
           </details>
         )}
 
-        {!open && <Decision p={p} />}
+        {!open && (
+          <>
+            <Decision p={p} />
+            <OpenPrButton p={p} />
+          </>
+        )}
       </div>
 
       {open &&
@@ -178,6 +185,7 @@ function Detail({
             <Button variant="outline" size="sm" onClick={() => setRejecting(true)}>
               <X /> Reject
             </Button>
+            <OpenPrButton p={p} />
             <Button size="sm" onClick={onAccept} disabled={stale || accept.isPending}>
               <Check /> {accept.isPending ? 'Accepting…' : 'Accept proposal'}
             </Button>
@@ -300,6 +308,31 @@ function HandleChanges({ p }: { p: ProposalOut }) {
         ))}
       </ul>
     </section>
+  )
+}
+
+function OpenPrButton({ p }: { p: ProposalOut }) {
+  const openPr = useOpenProposalPr(p)
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      disabled={openPr.isPending}
+      onClick={() =>
+        openPr.mutate(undefined, {
+          onSuccess: (pull) =>
+            toast.success(`Pull request #${pull.number} opened`, {
+              description: pull.branch,
+              action: pull.url
+                ? { label: 'Open on GitHub', onClick: () => window.open(pull.url ?? '', '_blank') }
+                : undefined,
+            }),
+          onError: (err) => toast.error(errorMessage(err), { description: fixHint(err) }),
+        })
+      }
+    >
+      <GitPullRequest /> {openPr.isPending ? 'Opening…' : 'Open PR'}
+    </Button>
   )
 }
 

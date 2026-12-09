@@ -1,4 +1,5 @@
 import {
+  GitBranch,
   Activity,
   Bot,
   Boxes,
@@ -28,9 +29,11 @@ export interface NavItem {
   exact?: boolean
   /** Hide unless the person's role allows this action. */
   requires?: Action
-  /** Show the open-proposal count next to the label. */
-  badge?: 'openProposals'
+  /** Show a count next to the label: open proposals, or a git sync that needs a person. */
+  badge?: NavBadge
 }
+
+export type NavBadge = 'openProposals' | 'gitAttention'
 
 export interface NavGroup {
   label?: string
@@ -102,6 +105,7 @@ export function architectureNav(terraformIcon: NavItem['icon']): NavGroup[] {
         { to: `${base}/imports`, label: 'Imports', icon: FileUp },
         { to: `${base}/terminal`, label: 'Terminal', icon: SquareTerminal, requires: 'scan' },
         { to: `${base}/sync-health`, label: 'Sync health', icon: Network },
+        { to: `${base}/git`, label: 'Git', icon: GitBranch, badge: 'gitAttention' },
         { to: `${base}/agent`, label: 'Agent', icon: Bot },
       ],
     },

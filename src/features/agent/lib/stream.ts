@@ -1,5 +1,12 @@
 import type { AgentEvent } from '../schemas/events'
-import type { LiveRun, RunPart, RunStatus, ToolPart, ToolState } from '../types'
+import type {
+  InterruptResolution,
+  LiveRun,
+  RunPart,
+  RunStatus,
+  ToolPart,
+  ToolState,
+} from '../types'
 
 /**
  * Pure reducer for the `agent.*` stream. One run, parts in `seq` order, no React and no store:
@@ -70,6 +77,8 @@ export function applyRunEvent(run: LiveRun, event: AgentEvent): LiveRun {
           proposalId: event.proposalId,
           title: event.title,
           costDelta: event.costDelta,
+          terraform: event.terraform,
+          requirements: event.requirements,
         }),
       }
     case 'agent.interrupt':
@@ -97,10 +106,7 @@ export function applyRunEvent(run: LiveRun, event: AgentEvent): LiveRun {
 }
 
 /** Mark the person's answer locally, so the card turns read-only before the server confirms it. */
-export function resolveInterrupt(
-  run: LiveRun,
-  resolution: { answer?: string; approve?: boolean },
-): LiveRun {
+export function resolveInterrupt(run: LiveRun, resolution: InterruptResolution): LiveRun {
   let index = -1
   for (let i = run.parts.length - 1; i >= 0; i -= 1) {
     const part = run.parts[i]

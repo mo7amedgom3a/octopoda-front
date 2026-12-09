@@ -1,3 +1,5 @@
+import { ArrowDownToLine, ArrowUpFromLine } from 'lucide-react'
+
 import { Button } from '@/shared/ui/button'
 import { formatCents, RelativeTime } from '@/components/data'
 import { cn } from '@/shared/lib/utils'
@@ -16,6 +18,7 @@ export function VersionTimeline({
   onLoadMore,
   costs,
   currency = 'USD',
+  exported,
 }: {
   versions: Version[]
   from: Version | null
@@ -27,6 +30,8 @@ export function VersionTimeline({
   /** Saved monthly estimate per version id, where one exists. */
   costs?: Map<string, number>
   currency?: string
+  /** The version last pushed to git and its commit (two-way sync), if any. */
+  exported?: { versionId: string; sha: string } | null
 }) {
   return (
     <section
@@ -93,6 +98,12 @@ export function VersionTimeline({
                     {versionSource(version)}
                   </span>
                   <span className="text-2xs text-ink-4 flex flex-wrap items-center gap-1">
+                    {version.sourceCommit && (
+                      <CommitChip direction="in" sha={version.sourceCommit} />
+                    )}
+                    {exported?.versionId === version.id && (
+                      <CommitChip direction="out" sha={exported.sha} />
+                    )}
                     <span>{versionAuthor(version)}</span>
                     <span aria-hidden>·</span>
                     <RelativeTime value={version.createdAt} />
@@ -117,5 +128,20 @@ export function VersionTimeline({
         </div>
       )}
     </section>
+  )
+}
+
+/** A version's git commit: ↓ it came from git (a merge), ↑ it was pushed to git. */
+function CommitChip({ direction, sha }: { direction: 'in' | 'out'; sha: string }) {
+  const Icon = direction === 'in' ? ArrowDownToLine : ArrowUpFromLine
+  return (
+    <span
+      className="bg-sunken text-ink-2 inline-flex items-center gap-0.5 rounded-full px-1.5 font-mono"
+      title={direction === 'in' ? `From git commit ${sha}` : `Pushed to git as ${sha}`}
+      data-testid={`commit-chip-${direction}`}
+    >
+      <Icon className="size-3" aria-hidden />
+      {sha.slice(0, 7)}
+    </span>
   )
 }

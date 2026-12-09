@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 
+import { CostExplorer } from '@/features/cost-explorer'
 import { CostScreen, type CostSearch } from '@/features/evidence'
 import { costHistoryQuery, CostTrend } from '@/features/insights'
 
@@ -19,6 +20,7 @@ export const Route = createFileRoute('/architectures/$architectureId/cost')({
         architectureId={architectureId}
         search={search}
         trend={<CostTrend architectureId={architectureId} />}
+        explore={<CostExplorer architectureId={architectureId} />}
         defaultVersionId={lastPriced?.versionId}
         onSearch={(next) =>
           void navigate({

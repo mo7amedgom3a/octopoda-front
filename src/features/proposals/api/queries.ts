@@ -33,7 +33,8 @@ export const proposalQuery = (proposalId: string) =>
       ),
   })
 
-/** The ops behind a proposal (its diff only names handles). Change sets don't change once made. */
+/** The ops behind a proposal (its diff only names handles). Its ops never change; its base revision
+ * moves when the warehouse rebases it onto a new head (`proposal.updated` invalidates it). */
 export const changeSetQuery = (changeSetId: string) =>
   queryOptions({
     queryKey: keys.changeSet(changeSetId),

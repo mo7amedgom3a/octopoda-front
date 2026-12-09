@@ -3,7 +3,7 @@ import { immer } from 'zustand/middleware/immer'
 
 import { applyRunEvent, newLiveRun, resolveInterrupt as withResolution } from '../lib/stream'
 import type { AgentEvent } from '../schemas/events'
-import type { LiveRun, PendingTurn } from '../types'
+import type { InterruptResolution, LiveRun, PendingTurn } from '../types'
 
 interface AgentState {
   /** The chat each architecture is looking at (also the URL/localStorage value). */
@@ -27,7 +27,7 @@ interface AgentState {
   /** The server accepted a resume: show the run as working again. */
   markRunning: (runId: string) => void
   /** Record the answer locally, so the interrupt card is read-only while the run continues. */
-  resolveInterrupt: (runId: string, resolution: { answer?: string; approve?: boolean }) => void
+  resolveInterrupt: (runId: string, resolution: InterruptResolution) => void
   /** Start over: the old chat is no longer on screen. */
   newChat: (arcId: string) => void
   drop: (sessionId: string | undefined) => void

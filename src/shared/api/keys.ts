@@ -50,11 +50,31 @@ export const keys = {
   /** Under `estimate` so a new estimate (scan finished) refreshes the trend too. */
   costHistory: (arcId: string, limit: number) => ['estimate', arcId, 'history', limit] as const,
   run: (runId: string) => ['run', runId] as const,
+  /** The live head's Terraform (`head`) or a proposal's result; `graph.patched` refreshes both. */
+  terraform: (arcId: string, proposalId?: string) =>
+    ['terraform', arcId, proposalId ?? 'head'] as const,
+  /** The live graph priced now (not stored); refreshed on every `graph.patched`. */
+  liveCost: (arcId: string) => ['cost-live', arcId] as const,
+  /** A what-if cost scenario over the live graph (levers + analyses); prefix `['cost-scenario', arcId]`. */
+  costScenario: (arcId: string, body: unknown) => ['cost-scenario', arcId, body] as const,
+  /** Instant security rules over the live graph (or a proposal's graph). */
+  quickChecks: (arcId: string, proposalId?: string) =>
+    ['checks', arcId, proposalId ?? 'head'] as const,
   costProfiles: () => ['cost-profiles'] as const,
   costModels: () => ['cost-models'] as const,
   scanPolicy: (projectId: string) => ['scan-policy', projectId] as const,
   importJob: (jobId: string) => ['import', jobId] as const,
   gitSyncs: (arcId: string) => ['git-syncs', arcId] as const,
+  gitBinding: (arcId: string) => ['git-binding', arcId] as const,
+  gitSync: (syncId: string) => ['git-sync', syncId] as const,
+  gitComment: (syncId: string) => ['git-comment', syncId] as const,
+  gitSources: () => ['git-sources'] as const,
+  gitInstallations: (org: string) => ['git-installations', org] as const,
+  gitInstallationRepos: (org: string, installation: string) =>
+    ['git-installation-repos', org, installation] as const,
+  gitPullRequests: (org: string) => ['git-pull-requests', org] as const,
+  gitState: (arcId: string) => ['git-state', arcId] as const,
+  gitOnboarding: (arcId: string) => ['git-onboarding', arcId] as const,
   /** The caller's sandbox for an architecture (Terminal page). */
   sandbox: (arcId: string) => ['sandbox', arcId] as const,
 
@@ -69,4 +89,9 @@ export const keys = {
   agents: () => ['agents'] as const,
   /** The transcript and runs of one agent chat (FE-07). */
   agentSession: (sessionId: string) => ['agent-session', sessionId] as const,
+
+  /** MCP client setup (absolute endpoint + copyable recipes) and the org's API tokens. */
+  mcpSetup: () => ['mcp', 'setup'] as const,
+  mcpTools: () => ['mcp', 'tools'] as const,
+  orgTokens: (org: string) => ['org', org, 'tokens'] as const,
 } as const

@@ -491,3 +491,28 @@
 .octo-canvas .react-flow__attribution a {
   color: inherit;
 }
+
+/* Terraform editor: lines the last live change touched (TerraformModuleView). */
+.monaco-editor .tf-line-changed {
+  background: var(--diff-changed-bg);
+  animation: tf-line-fade 6s ease-out forwards;
+}
+.monaco-editor .tf-line-changed-gutter {
+  width: 3px !important;
+  margin-left: 3px;
+  background: var(--diff-changed);
+}
+@keyframes tf-line-fade {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .monaco-editor .tf-line-changed {
+    animation: none;
+  }
+}

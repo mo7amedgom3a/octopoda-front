@@ -15,13 +15,20 @@ import {
   CostValue,
   formatCents,
   formatCentsShort,
+  IdChip,
   RelativeTime,
 } from '@/components/data'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/feedback'
 import { Page, PageSection } from '@/components/layout'
 import { StatusBadge } from '@/components/status'
 import { architectureQuery } from '@/features/architecture-canvas'
-import { byCategory, useEstimate, useVersions } from '@/features/evidence'
+import {
+  byCategory,
+  LiveCostCard,
+  QuickChecks,
+  useEstimate,
+  useVersions,
+} from '@/features/evidence'
 import { proposalsQuery } from '@/features/proposals'
 import { syncHealthQuery } from '@/features/workspace'
 import { Badge } from '@/shared/ui/badge'
@@ -107,6 +114,9 @@ export function ArchitectureOverview({ architectureId }: { architectureId: strin
           <span>
             created <RelativeTime value={a.createdAt} />
           </span>
+          <span className="flex items-center gap-1">
+            · agent id <IdChip value={a.id} />
+          </span>
           {latest && (
             <span>
               · v{latest.seq} by {latest.createdBy.name ?? latest.createdBy.type}{' '}
@@ -167,6 +177,16 @@ export function ArchitectureOverview({ architectureId }: { architectureId: strin
             hint={`${versions.data?.length ?? 0} versions`}
           />
         </StatRow>
+
+        {/* What the live graph costs and trips right now; the tiles above are the saved scan. */}
+        <div className="grid gap-3 lg:grid-cols-2">
+          <LiveCostCard
+            architectureId={architectureId}
+            savedCents={summary?.monthlyCents ?? lastPriced?.totalCents}
+            savedLabel={lastPriced ? `v${lastPriced.seq}` : undefined}
+          />
+          <QuickChecks architectureId={architectureId} projectId={a.projectId} limit={4} />
+        </div>
 
         <CostTrend architectureId={architectureId} />
 

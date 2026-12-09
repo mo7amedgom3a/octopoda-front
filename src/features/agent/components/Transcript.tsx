@@ -10,7 +10,7 @@ import type {
 
 import { agentName } from '../lib/labels'
 import { isSandboxTool, toolState } from '../lib/stream'
-import type { AgentInterrupt } from '../schemas/events'
+import { type AgentInterrupt, parseInterrupt } from '../schemas/events'
 import type { LiveRun as LiveRunModel, PendingTurn, ToolPart } from '../types'
 import { AgentProposalCard } from './ProposalCard'
 import { InterruptCard } from './InterruptCard'
@@ -125,18 +125,9 @@ function AssistantTurn({
   )
 }
 
-/** The pending interrupt as the generated client returns it (`{kind, prompt, options}`). */
+/** The pending interrupt as the generated client returns it (loosely typed): validated here. */
 function interruptOf(message: AgentMessageOut): AgentInterrupt | null {
-  const value = message.interrupt
-  if (!value || typeof value.prompt !== 'string') return null
-  if (value.kind !== 'question' && value.kind !== 'approval') return null
-  return {
-    kind: value.kind,
-    prompt: value.prompt,
-    options: Array.isArray(value.options)
-      ? value.options.filter((item): item is string => typeof item === 'string')
-      : [],
-  }
+  return parseInterrupt(message.interrupt)
 }
 
 /** What a finished run used: hidden when the gateway reported no usage (the mock does not). */

@@ -17,14 +17,51 @@ const costDelta = z.object({
   deltaCents: z.number(),
 })
 
-/** A durable run stopped for a person: a clarifying question or a destructive approval. */
+/** The Terraform files a proposal changes against the head (`diff_terraform`), by line count. */
+const terraformChanges = z.object({
+  files: z.number(),
+  added: z.number(),
+  removed: z.number(),
+  changes: z
+    .array(
+      z.object({
+        path: z.string(),
+        status: z.enum(['added', 'modified', 'removed']),
+        added: z.number(),
+        removed: z.number(),
+      }),
+    )
+    .default([]),
+})
+
+const choiceOption = z.object({ id: z.string(), label: z.string(), hint: z.string().nullish() })
+const choiceQuestion = z.object({
+  id: z.string(),
+  prompt: z.string(),
+  options: z.array(choiceOption).min(1),
+  multi: z.boolean().nullish(),
+  recommended: z.string().nullish(),
+  why: z.string().nullish(),
+})
+
+/**
+ * A durable run stopped for a person: a clarifying question, a destructive approval, or
+ * `choices` (the requirements before a design, or the design review): every question offers
+ * options to pick, never a blank box.
+ */
+const interruptBody = z.object({
+  kind: z.enum(['question', 'approval', 'choices']),
+  prompt: z.string(),
+  options: z.array(z.string()).nullish(),
+  questions: z.array(choiceQuestion).nullish(),
+  allowNote: z.boolean().nullish(),
+  /** `review`: the go / redesign / cancel decision before the proposal. */
+  stage: z.string().nullish(),
+})
+
 const interrupt = frame.extend({
   type: z.literal('agent.interrupt'),
-  interrupt: z.object({
-    kind: z.enum(['question', 'approval']),
-    prompt: z.string(),
-    options: z.array(z.string()).nullish(),
-  }),
+  interrupt: interruptBody,
 })
 
 const node = frame.extend({
@@ -63,11 +100,27 @@ const toolResult = frame.extend({
   logTail: z.string().nullish(),
 })
 
+/** What a designed proposal was sized for: the person's choices, the tier and the budget fit. */
+const requirementsBrief = z.object({
+  labels: z.array(z.string()).default([]),
+  tier: z.string().nullish(),
+  assumed: z.boolean().nullish(),
+  budgetFit: z
+    .object({
+      budget: z.string().nullish(),
+      fits: z.boolean(),
+      proposedCents: z.number().nullish(),
+    })
+    .nullish(),
+})
+
 const proposal = frame.extend({
   type: z.literal('agent.proposal'),
   proposalId: z.string(),
   title: z.string().nullish(),
   costDelta: costDelta.nullish(),
+  terraform: terraformChanges.nullish(),
+  requirements: requirementsBrief.nullish(),
 })
 
 const done = frame.extend({
@@ -95,7 +148,35 @@ export const agentEventSchema = z.discriminatedUnion('type', [
 
 export type AgentEvent = z.infer<typeof agentEventSchema>
 export type AgentCostDelta = z.infer<typeof costDelta>
-export type AgentInterrupt = Extract<AgentEvent, { type: 'agent.interrupt' }>['interrupt']
+export type AgentTerraformChanges = z.infer<typeof terraformChanges>
+/** Parse the run report's `terraform` block (the same shape as the event's). */
+export function parseTerraformChanges(value: unknown): AgentTerraformChanges | null {
+  const parsed = terraformChanges.safeParse(value)
+  return parsed.success ? parsed.data : null
+}
+export type AgentRequirementsBrief = z.infer<typeof requirementsBrief>
+/** The run report's `requirements` (+ `budgetFit`) as the proposal card shows them. */
+export function parseRequirementsBrief(
+  report: Record<string, unknown> | null | undefined,
+): AgentRequirementsBrief | null {
+  const known = report?.requirements as Record<string, unknown> | undefined
+  if (!known || typeof known !== 'object') return null
+  const sizing = known.sizing as Record<string, unknown> | undefined
+  const parsed = requirementsBrief.safeParse({
+    labels: known.labels,
+    tier: sizing?.tier,
+    assumed: known.assumed,
+    budgetFit: report?.budgetFit,
+  })
+  return parsed.success && parsed.data.labels.length > 0 ? parsed.data : null
+}
+export type AgentInterrupt = z.infer<typeof interruptBody>
+export type AgentChoiceQuestion = z.infer<typeof choiceQuestion>
+/** A stored interrupt (a reloaded transcript's message); `null` when it is not a known shape. */
+export function parseInterrupt(value: unknown): AgentInterrupt | null {
+  const parsed = interruptBody.safeParse(value)
+  return parsed.success ? parsed.data : null
+}
 
 /** Parse one realtime frame; `null` for anything that is not a complete `agent.*` event. */
 export function parseAgentEvent(type: string, payload: Record<string, unknown>): AgentEvent | null {

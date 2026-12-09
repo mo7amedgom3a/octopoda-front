@@ -1,8 +1,10 @@
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/react-query'
 
 import { isApiError } from '@/shared/api/errors'
 import { keys } from '@/shared/api/keys'
 import {
+  estimateArchitectureV1ArchitecturesArchitectureCostEstimatePost,
+  quickChecksV1ArchitecturesArchitectureChecksGet,
   getEstimateV1ArchitecturesArchitectureEstimateGet,
   getFindingV1FindingsFindingGet,
   getRunV1RunsRunGet,
@@ -125,4 +127,47 @@ export const scanPolicyQuery = (projectId: string) =>
           throwOnError: true,
         }),
       ),
+  })
+
+/**
+ * The live graph priced now (`POST …/cost-estimate`, nothing stored). `graph.patched` invalidates
+ * it, so adding a service moves the number at once; the saved estimate waits for the next scan.
+ * `null` when the region has no prices (the page explains that instead of erroring).
+ */
+export const liveCostQuery = (architectureId: string) =>
+  queryOptions({
+    queryKey: keys.liveCost(architectureId),
+    queryFn: async () => {
+      try {
+        return await unwrap(
+          estimateArchitectureV1ArchitecturesArchitectureCostEstimatePost({
+            path: { architecture: architectureId },
+            throwOnError: true,
+          }),
+        )
+      } catch (error) {
+        if (isApiError(error) && (error.code === 'OCTO_COST_UNSUPPORTED_REGION' || error.status === 422)) {
+          return null
+        }
+        throw error
+      }
+    },
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
+  })
+
+/** Instant security rules on the live graph (or a proposal's graph); refreshed on every change. */
+export const quickChecksQuery = (architectureId: string, proposalId?: string) =>
+  queryOptions({
+    queryKey: keys.quickChecks(architectureId, proposalId),
+    queryFn: () =>
+      unwrap(
+        quickChecksV1ArchitecturesArchitectureChecksGet({
+          path: { architecture: architectureId },
+          query: proposalId ? { proposal: proposalId } : {},
+          throwOnError: true,
+        }),
+      ),
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
   })

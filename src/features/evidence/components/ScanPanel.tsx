@@ -235,7 +235,7 @@ export function ScanPolicyRow({ projectId }: { projectId: string | undefined }) 
   const policy = useScanPolicy(projectId)
   const update = useSetScanPolicy(projectId)
   const canManage = usePermission('scan-policy')
-  const enabled = policy.data?.autoScan ?? false
+  const enabled = policy.data?.autoScan ?? true
 
   function toggle(next: boolean) {
     update.mutate(next, {
@@ -263,7 +263,7 @@ export function ScanPolicyRow({ projectId }: { projectId: string | undefined }) 
             ? `Runs once edits are quiet for ${policy.data.quietSeconds}s.${
                 policy.data.updatedBy
                   ? ` Last set by ${policy.data.updatedBy}.`
-                  : ' Off by default.'
+                  : ' On by default.'
               }`
             : 'Checks this project’s new versions after an edit settles.'}
         </p>

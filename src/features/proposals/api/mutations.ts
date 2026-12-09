@@ -5,6 +5,7 @@ import { useIntentKey } from '@/shared/api/idempotency'
 import { keys } from '@/shared/api/keys'
 import {
   acceptProposalV1ProposalsProposalAcceptPost,
+  openProposalPullRequestV1ArchitecturesArchitectureProposalsProposalPullRequestPost,
   type ProposalOut,
   rejectProposalV1ProposalsProposalRejectPost,
   unwrap,
@@ -58,6 +59,29 @@ export function useRejectProposal(proposal: ProposalOut) {
     onSuccess: (out) => {
       intent.reset()
       return refresh(out)
+    },
+  })
+}
+
+
+/**
+ * Commit the proposal's Terraform on a branch of the bound repository and open a pull request.
+ * Idempotent per proposal: a second click returns the same PR. A mock binding answers 503.
+ */
+export function useOpenProposalPr(proposal: ProposalOut) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      unwrap(
+        openProposalPullRequestV1ArchitecturesArchitectureProposalsProposalPullRequestPost({
+          path: { architecture: proposal.architectureId, proposal: proposal.id },
+          body: { title: proposal.title, rationale: proposal.rationale ?? undefined },
+          throwOnError: true,
+        }),
+      ),
+    onSuccess: (pull) => {
+      void qc.invalidateQueries({ queryKey: ['git-pull-requests'] })
+      return pull
     },
   })
 }

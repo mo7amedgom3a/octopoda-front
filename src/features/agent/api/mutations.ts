@@ -11,6 +11,7 @@ import {
 } from '@/shared/api/sdk'
 
 import { useAgentStore } from '../store'
+import type { InterruptResolution } from '../types'
 
 /** One chat per architecture, created lazily on the first message (engineer+). */
 export function useStartAgentSession(projectId: string | undefined, arcId: string) {
@@ -78,17 +79,27 @@ export function useCancelAgentRun() {
 export function useResumeAgentRun() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (args: { runId: string; answer?: string; approve?: boolean }) =>
+    mutationFn: async (args: { runId: string } & InterruptResolution) =>
       unwrap(
         resumeRunV1AgentRunsRunResumePost({
           path: { run: args.runId },
-          body: { answer: args.answer, approve: args.approve },
+          body: {
+            answer: args.answer,
+            approve: args.approve,
+            answers: args.answers,
+            note: args.note,
+          },
           throwOnError: true,
         }),
       ),
     onSuccess: (run, args) => {
       const store = useAgentStore.getState()
-      store.resolveInterrupt(args.runId, { answer: args.answer, approve: args.approve })
+      store.resolveInterrupt(args.runId, {
+        answer: args.answer,
+        approve: args.approve,
+        answers: args.answers,
+        note: args.note,
+      })
       store.markRunning(args.runId)
       void qc.invalidateQueries({ queryKey: keys.agentSession(run.sessionId) })
     },

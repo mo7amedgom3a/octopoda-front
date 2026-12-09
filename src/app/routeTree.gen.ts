@@ -16,6 +16,7 @@ import { Route as DesignRouteImport } from './../routes/design'
 import { Route as SecurityRouteImport } from './../routes/security'
 import { Route as ArchitecturesIndexRouteImport } from './../routes/architectures/index'
 import { Route as ArchitecturesArchitectureIdRouteRouteImport } from './../routes/architectures/$architectureId/route'
+import { Route as GitSetupRouteImport } from './../routes/git/setup'
 import { Route as ProjectsIndexRouteImport } from './../routes/projects/index'
 import { Route as ProjectsProjectIdRouteImport } from './../routes/projects/$projectId'
 import { Route as ArchitecturesArchitectureIdIndexRouteImport } from './../routes/architectures/$architectureId/index'
@@ -23,6 +24,7 @@ import { Route as ArchitecturesArchitectureIdAgentRouteImport } from './../route
 import { Route as ArchitecturesArchitectureIdCodeRouteImport } from './../routes/architectures/$architectureId/code'
 import { Route as ArchitecturesArchitectureIdCostRouteImport } from './../routes/architectures/$architectureId/cost'
 import { Route as ArchitecturesArchitectureIdEvidenceRouteImport } from './../routes/architectures/$architectureId/evidence'
+import { Route as ArchitecturesArchitectureIdGitRouteImport } from './../routes/architectures/$architectureId/git'
 import { Route as ArchitecturesArchitectureIdImportsRouteImport } from './../routes/architectures/$architectureId/imports'
 import { Route as ArchitecturesArchitectureIdOverviewRouteImport } from './../routes/architectures/$architectureId/overview'
 import { Route as ArchitecturesArchitectureIdProposalsRouteImport } from './../routes/architectures/$architectureId/proposals'
@@ -69,6 +71,11 @@ const ArchitecturesArchitectureIdRouteRoute =
     path: '/architectures/$architectureId',
     getParentRoute: () => rootRouteImport,
   } as any)
+const GitSetupRoute = GitSetupRouteImport.update({
+  id: '/git/setup',
+  path: '/git/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
   id: '/projects/',
   path: '/projects/',
@@ -107,6 +114,12 @@ const ArchitecturesArchitectureIdEvidenceRoute =
   ArchitecturesArchitectureIdEvidenceRouteImport.update({
     id: '/evidence',
     path: '/evidence',
+    getParentRoute: () => ArchitecturesArchitectureIdRouteRoute,
+  } as any)
+const ArchitecturesArchitectureIdGitRoute =
+  ArchitecturesArchitectureIdGitRouteImport.update({
+    id: '/git',
+    path: '/git',
     getParentRoute: () => ArchitecturesArchitectureIdRouteRoute,
   } as any)
 const ArchitecturesArchitectureIdImportsRoute =
@@ -170,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/design': typeof DesignRoute
   '/security': typeof SecurityRoute
   '/architectures/$architectureId': typeof ArchitecturesArchitectureIdRouteRouteWithChildren
+  '/git/setup': typeof GitSetupRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/architectures/': typeof ArchitecturesIndexRoute
   '/projects/': typeof ProjectsIndexRoute
@@ -177,6 +191,7 @@ export interface FileRoutesByFullPath {
   '/architectures/$architectureId/code': typeof ArchitecturesArchitectureIdCodeRoute
   '/architectures/$architectureId/cost': typeof ArchitecturesArchitectureIdCostRoute
   '/architectures/$architectureId/evidence': typeof ArchitecturesArchitectureIdEvidenceRoute
+  '/architectures/$architectureId/git': typeof ArchitecturesArchitectureIdGitRoute
   '/architectures/$architectureId/imports': typeof ArchitecturesArchitectureIdImportsRoute
   '/architectures/$architectureId/overview': typeof ArchitecturesArchitectureIdOverviewRoute
   '/architectures/$architectureId/proposals': typeof ArchitecturesArchitectureIdProposalsRoute
@@ -194,6 +209,7 @@ export interface FileRoutesByTo {
   '/cost': typeof CostRoute
   '/design': typeof DesignRoute
   '/security': typeof SecurityRoute
+  '/git/setup': typeof GitSetupRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/architectures': typeof ArchitecturesIndexRoute
   '/projects': typeof ProjectsIndexRoute
@@ -201,6 +217,7 @@ export interface FileRoutesByTo {
   '/architectures/$architectureId/code': typeof ArchitecturesArchitectureIdCodeRoute
   '/architectures/$architectureId/cost': typeof ArchitecturesArchitectureIdCostRoute
   '/architectures/$architectureId/evidence': typeof ArchitecturesArchitectureIdEvidenceRoute
+  '/architectures/$architectureId/git': typeof ArchitecturesArchitectureIdGitRoute
   '/architectures/$architectureId/imports': typeof ArchitecturesArchitectureIdImportsRoute
   '/architectures/$architectureId/overview': typeof ArchitecturesArchitectureIdOverviewRoute
   '/architectures/$architectureId/proposals': typeof ArchitecturesArchitectureIdProposalsRoute
@@ -220,6 +237,7 @@ export interface FileRoutesById {
   '/design': typeof DesignRoute
   '/security': typeof SecurityRoute
   '/architectures/$architectureId': typeof ArchitecturesArchitectureIdRouteRouteWithChildren
+  '/git/setup': typeof GitSetupRoute
   '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/architectures/': typeof ArchitecturesIndexRoute
   '/projects/': typeof ProjectsIndexRoute
@@ -227,6 +245,7 @@ export interface FileRoutesById {
   '/architectures/$architectureId/code': typeof ArchitecturesArchitectureIdCodeRoute
   '/architectures/$architectureId/cost': typeof ArchitecturesArchitectureIdCostRoute
   '/architectures/$architectureId/evidence': typeof ArchitecturesArchitectureIdEvidenceRoute
+  '/architectures/$architectureId/git': typeof ArchitecturesArchitectureIdGitRoute
   '/architectures/$architectureId/imports': typeof ArchitecturesArchitectureIdImportsRoute
   '/architectures/$architectureId/overview': typeof ArchitecturesArchitectureIdOverviewRoute
   '/architectures/$architectureId/proposals': typeof ArchitecturesArchitectureIdProposalsRoute
@@ -247,6 +266,7 @@ export interface FileRouteTypes {
     | '/design'
     | '/security'
     | '/architectures/$architectureId'
+    | '/git/setup'
     | '/projects/$projectId'
     | '/architectures/'
     | '/projects/'
@@ -254,6 +274,7 @@ export interface FileRouteTypes {
     | '/architectures/$architectureId/code'
     | '/architectures/$architectureId/cost'
     | '/architectures/$architectureId/evidence'
+    | '/architectures/$architectureId/git'
     | '/architectures/$architectureId/imports'
     | '/architectures/$architectureId/overview'
     | '/architectures/$architectureId/proposals'
@@ -271,6 +292,7 @@ export interface FileRouteTypes {
     | '/cost'
     | '/design'
     | '/security'
+    | '/git/setup'
     | '/projects/$projectId'
     | '/architectures'
     | '/projects'
@@ -278,6 +300,7 @@ export interface FileRouteTypes {
     | '/architectures/$architectureId/code'
     | '/architectures/$architectureId/cost'
     | '/architectures/$architectureId/evidence'
+    | '/architectures/$architectureId/git'
     | '/architectures/$architectureId/imports'
     | '/architectures/$architectureId/overview'
     | '/architectures/$architectureId/proposals'
@@ -296,6 +319,7 @@ export interface FileRouteTypes {
     | '/design'
     | '/security'
     | '/architectures/$architectureId'
+    | '/git/setup'
     | '/projects/$projectId'
     | '/architectures/'
     | '/projects/'
@@ -303,6 +327,7 @@ export interface FileRouteTypes {
     | '/architectures/$architectureId/code'
     | '/architectures/$architectureId/cost'
     | '/architectures/$architectureId/evidence'
+    | '/architectures/$architectureId/git'
     | '/architectures/$architectureId/imports'
     | '/architectures/$architectureId/overview'
     | '/architectures/$architectureId/proposals'
@@ -322,6 +347,7 @@ export interface RootRouteChildren {
   DesignRoute: typeof DesignRoute
   SecurityRoute: typeof SecurityRoute
   ArchitecturesArchitectureIdRouteRoute: typeof ArchitecturesArchitectureIdRouteRouteWithChildren
+  GitSetupRoute: typeof GitSetupRoute
   ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
   ArchitecturesIndexRoute: typeof ArchitecturesIndexRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
@@ -379,6 +405,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArchitecturesArchitectureIdRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/git/setup': {
+      id: '/git/setup'
+      path: '/git/setup'
+      fullPath: '/git/setup'
+      preLoaderRoute: typeof GitSetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/projects/': {
       id: '/projects/'
       path: '/projects'
@@ -426,6 +459,13 @@ declare module '@tanstack/react-router' {
       path: '/evidence'
       fullPath: '/architectures/$architectureId/evidence'
       preLoaderRoute: typeof ArchitecturesArchitectureIdEvidenceRouteImport
+      parentRoute: typeof ArchitecturesArchitectureIdRouteRoute
+    }
+    '/architectures/$architectureId/git': {
+      id: '/architectures/$architectureId/git'
+      path: '/git'
+      fullPath: '/architectures/$architectureId/git'
+      preLoaderRoute: typeof ArchitecturesArchitectureIdGitRouteImport
       parentRoute: typeof ArchitecturesArchitectureIdRouteRoute
     }
     '/architectures/$architectureId/imports': {
@@ -499,6 +539,7 @@ interface ArchitecturesArchitectureIdRouteRouteChildren {
   ArchitecturesArchitectureIdCodeRoute: typeof ArchitecturesArchitectureIdCodeRoute
   ArchitecturesArchitectureIdCostRoute: typeof ArchitecturesArchitectureIdCostRoute
   ArchitecturesArchitectureIdEvidenceRoute: typeof ArchitecturesArchitectureIdEvidenceRoute
+  ArchitecturesArchitectureIdGitRoute: typeof ArchitecturesArchitectureIdGitRoute
   ArchitecturesArchitectureIdImportsRoute: typeof ArchitecturesArchitectureIdImportsRoute
   ArchitecturesArchitectureIdOverviewRoute: typeof ArchitecturesArchitectureIdOverviewRoute
   ArchitecturesArchitectureIdProposalsRoute: typeof ArchitecturesArchitectureIdProposalsRoute
@@ -518,6 +559,7 @@ const ArchitecturesArchitectureIdRouteRouteChildren: ArchitecturesArchitectureId
     ArchitecturesArchitectureIdCostRoute: ArchitecturesArchitectureIdCostRoute,
     ArchitecturesArchitectureIdEvidenceRoute:
       ArchitecturesArchitectureIdEvidenceRoute,
+    ArchitecturesArchitectureIdGitRoute: ArchitecturesArchitectureIdGitRoute,
     ArchitecturesArchitectureIdImportsRoute:
       ArchitecturesArchitectureIdImportsRoute,
     ArchitecturesArchitectureIdOverviewRoute:
@@ -551,6 +593,7 @@ const rootRouteChildren: RootRouteChildren = {
   SecurityRoute: SecurityRoute,
   ArchitecturesArchitectureIdRouteRoute:
     ArchitecturesArchitectureIdRouteRouteWithChildren,
+  GitSetupRoute: GitSetupRoute,
   ProjectsProjectIdRoute: ProjectsProjectIdRoute,
   ArchitecturesIndexRoute: ArchitecturesIndexRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,

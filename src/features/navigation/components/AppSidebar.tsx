@@ -11,6 +11,7 @@ import {
   Wordmark,
 } from '@/components/layout'
 import { architectureQuery } from '@/features/architecture-canvas'
+import { needsAttention, syncStateQuery } from '@/features/git'
 import { proposalsQuery } from '@/features/proposals'
 import { TerraformIcon } from '@/features/versions'
 import { OrgSwitcher, projectQuery, UserMenu } from '@/features/workspace'
@@ -24,6 +25,7 @@ import {
   architectureNav,
   isCanvasPath,
   ORG_NAV,
+  type NavBadge,
   type NavGroup,
 } from '../lib/nav'
 
@@ -78,6 +80,8 @@ function ArchitectureSections({ arcId }: { arcId: string }) {
   })
   const proposals = useQuery(proposalsQuery(arcId))
   const openProposals = proposals.data?.filter((p) => p.status === 'open').length ?? 0
+  const gitState = useQuery(syncStateQuery(arcId))
+  const gitAttention = needsAttention(gitState.data) ? 1 : 0
   return (
     <>
       {collapsed ? (
@@ -115,7 +119,11 @@ function ArchitectureSections({ arcId }: { arcId: string }) {
           )}
         </div>
       )}
-      <Groups groups={ARC_NAV} params={{ architectureId: arcId }} counts={{ openProposals }} />
+      <Groups
+        groups={ARC_NAV}
+        params={{ architectureId: arcId }}
+        counts={{ openProposals, gitAttention }}
+      />
     </>
   )
 }
@@ -127,7 +135,7 @@ function Groups({
 }: {
   groups: NavGroup[]
   params: Record<string, string>
-  counts?: Partial<Record<'openProposals', number>>
+  counts?: Partial<Record<NavBadge, number>>
 }) {
   return groups.map((group, i) => (
     <SidebarGroup key={group.label ?? i} label={group.label}>

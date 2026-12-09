@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, ListSkeleton } from '@/components/feedback'
 import { Page } from '@/components/layout'
 import { RelativeTime } from '@/components/data'
 import type { KindOut } from '@/shared/api/sdk'
+import { syncStateQuery } from '@/features/git'
 import { costHistoryQuery } from '@/features/insights'
 import { catalogQuery } from '@/shared/api/catalog'
 import { usePermission } from '@/shared/auth/permissions'
@@ -67,6 +68,11 @@ export function VersionsScreen({
   const navigate = useNavigate()
   const catalog = useQuery(catalogQuery())
   const history = useQuery(costHistoryQuery(architectureId, 100))
+  const gitState = useQuery(syncStateQuery(architectureId))
+  const exported =
+    gitState.data?.lastExported && gitState.data.lastExportedSha
+      ? { versionId: gitState.data.lastExported.versionId, sha: gitState.data.lastExportedSha }
+      : null
   const costs = useMemo(
     () =>
       new Map(
@@ -204,6 +210,7 @@ export function VersionsScreen({
         <div className="grid items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
           <div className="min-w-0 lg:sticky lg:top-4">
             <VersionTimeline
+              exported={exported}
               costs={costs}
               currency={history.data?.currency}
               versions={all}

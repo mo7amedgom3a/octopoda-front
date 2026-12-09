@@ -19,6 +19,7 @@ export type Action =
   | 'scan-policy'
   | 'tokens'
   | 'audit'
+  | 'connect' // create your own MCP token (engineer+)
 
 const ENGINEER: ReadonlySet<Action> = new Set([
   'read',
@@ -33,6 +34,7 @@ const ENGINEER: ReadonlySet<Action> = new Set([
   'agent',
   'workspace',
   'manage-project',
+  'connect',
 ])
 const ADMIN: ReadonlySet<Action> = new Set([
   ...ENGINEER,

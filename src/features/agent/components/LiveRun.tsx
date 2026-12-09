@@ -80,6 +80,8 @@ function RunPartView({
           proposalId={part.proposalId}
           title={part.title}
           costDelta={part.costDelta}
+          terraform={part.terraform}
+          requirements={part.requirements}
         />
       )
     case 'interrupt':

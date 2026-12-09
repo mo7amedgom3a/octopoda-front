@@ -41,10 +41,17 @@ export function routeEvent(qc: QueryClient, arcId: string, event: RealtimeEvent)
   const p = event.payload
   switch (event.type) {
     case 'graph.patched':
-      // The graph store applies ops itself; derived reads refetch.
+      // The graph store applies ops itself; derived reads refetch. Every view derived from the graph
+      // follows: the Terraform tree, the live cost, the quick security checks and the dashboards.
       inv(keys.view(arcId))
       inv(keys.dsl(arcId))
       inv(keys.componentUi(arcId))
+      inv(['terraform', arcId])
+      inv(keys.liveCost(arcId))
+      inv(['cost-scenario', arcId])
+      inv(['checks', arcId])
+      inv(['insights'])
+      useLiveChanges.getState().patched(arcId, typeof p.revision === 'number' ? p.revision : null)
       if (typeof p.versionId === 'string') {
         inv(keys.versions(arcId))
         // Our own edits are already on screen; announce only changes made elsewhere. The echo can
@@ -67,13 +74,22 @@ export function routeEvent(qc: QueryClient, arcId: string, event: RealtimeEvent)
     case 'proposal.accepted':
     case 'proposal.rejected':
       inv(['proposals', arcId])
-      if (typeof p.proposalId === 'string') inv(keys.proposal(p.proposalId))
+      // `proposal.updated` with `sync` = the head moved and the warehouse rebased the proposal (or
+      // found it stale): its change set's base revision and its diff changed with it.
+      if (typeof p.changeSetId === 'string') inv(keys.changeSet(p.changeSetId))
+      if (typeof p.proposalId === 'string') {
+        inv(keys.proposal(p.proposalId))
+        inv(keys.terraform(arcId, p.proposalId))
+        inv(keys.quickChecks(arcId, p.proposalId))
+      }
       break
     case 'run.finished':
     case 'evidence.attached':
       inv(['findings', arcId])
       inv(keys.estimate(arcId))
       inv(keys.view(arcId))
+      inv(['insights'])
+      useLiveChanges.getState().scanned(arcId)
       if (typeof p.runId === 'string') inv(keys.run(p.runId))
       break
     case 'job.progress':
@@ -91,11 +107,52 @@ export function routeEvent(qc: QueryClient, arcId: string, event: RealtimeEvent)
       break
     case 'git.sync.completed':
     case 'git.sync.failed':
+    case 'git.sync.applied':
+    case 'git.sync.held':
+    case 'git.sync.conflict':
       inv(keys.gitSyncs(arcId))
+      inv(keys.gitState(arcId))
+      if (event.type === 'git.sync.applied') inv(keys.versions(arcId))
+      if (event.type !== 'git.sync.completed' && event.type !== 'git.sync.failed')
+        inv(['proposals', arcId])
+      if (typeof p.syncId === 'string') {
+        inv(keys.gitSync(p.syncId))
+        inv(keys.gitComment(p.syncId))
+      }
+      // A finished sync can open or update its fix PR.
+      inv(['git-pull-requests'])
+      break
+    case 'git.export.completed':
+    case 'git.export.failed':
+      // Platform → git: the sync branch moved (or the push failed); the rolling PR may be new.
+      inv(keys.gitState(arcId))
+      inv(keys.versions(arcId))
+      inv(['git-pull-requests'])
+      break
+    case 'git.onboarding.updated':
+      inv(keys.gitOnboarding(arcId))
+      if (p.status === 'succeeded') inv(['proposals', arcId])
       break
   }
   emit(event)
 }
+
+interface LiveChangesState {
+  /** When the graph last changed (ms) and to which revision, per architecture. */
+  lastPatch: Record<string, { at: number; revision: number | null }>
+  /** When a scan last finished per architecture (a pending auto-scan clears then). */
+  lastScan: Record<string, number>
+  patched: (arcId: string, revision: number | null) => void
+  scanned: (arcId: string) => void
+}
+/** What changed lately, for "full scan in ~60 s" and "updated just now" hints. */
+export const useLiveChanges = create<LiveChangesState>((set) => ({
+  lastPatch: {},
+  lastScan: {},
+  patched: (arcId, revision) =>
+    set((st) => ({ lastPatch: { ...st.lastPatch, [arcId]: { at: Date.now(), revision } } })),
+  scanned: (arcId) => set((st) => ({ lastScan: { ...st.lastScan, [arcId]: Date.now() } })),
+}))
 
 interface ChannelState {
   status: Record<string, SocketStatus>

@@ -4,12 +4,17 @@ import { EmptyState } from '@/components/feedback'
 import { Button } from '@/shared/ui/button'
 
 const SUGGESTIONS = [
+  'Design AWS for https://github.com/AymanMahmoud33/dar-al-oud-store',
   'Make this production-ready',
   'What does this cost?',
   'Add a dead-letter queue',
 ] as const
 
-/** Before the first message: what the agent does, and three things to ask (README §9). */
+/**
+ * Before the first message: what the agent does, and things to ask (README §9). The first one
+ * designs from a GitHub repo: the agent reads it, asks for the requirements as choices, then shows
+ * the design before it proposes anything.
+ */
 export function ChatEmpty({
   canUse,
   onSuggestion,

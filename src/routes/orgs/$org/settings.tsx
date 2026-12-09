@@ -1,9 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { PagePlaceholder } from '@/components/layout'
+import { ConnectionsScreen } from '@/features/connections'
 
 export const Route = createFileRoute('/orgs/$org/settings')({
-  component: () => (
-    <PagePlaceholder title="Settings" description="Tokens, MCP setup, audit and scan policy." />
-  ),
+  component: function SettingsRoute() {
+    const { org } = Route.useParams()
+    return <ConnectionsScreen org={org} />
+  },
 })

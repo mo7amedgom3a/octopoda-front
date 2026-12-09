@@ -1,5 +1,10 @@
 /** View types for the agent chat (FE-07). API DTOs come from the generated client. */
-import type { AgentCostDelta, AgentInterrupt } from './schemas/events'
+import type {
+  AgentCostDelta,
+  AgentInterrupt,
+  AgentRequirementsBrief,
+  AgentTerraformChanges,
+} from './schemas/events'
 
 export type RunStatus = 'running' | 'succeeded' | 'failed' | 'cancelled' | 'interrupted'
 export type ToolState = 'running' | 'ok' | 'error' | 'denied'
@@ -43,6 +48,8 @@ export interface ProposalPart {
   proposalId: string
   title?: string | null
   costDelta?: AgentCostDelta | null
+  terraform?: AgentTerraformChanges | null
+  requirements?: AgentRequirementsBrief | null
 }
 
 export interface ErrorPart {
@@ -57,7 +64,15 @@ export interface InterruptPart {
   kind: 'interrupt'
   seq: number
   interrupt: AgentInterrupt
-  resolved?: { answer?: string; approve?: boolean }
+  resolved?: InterruptResolution
+}
+
+/** What the person sent: a text answer, an approval, or the chosen option id(s) per question. */
+export interface InterruptResolution {
+  answer?: string
+  approve?: boolean
+  answers?: Record<string, string[]>
+  note?: string
 }
 
 export type RunPart = StepPart | TextPart | ToolPart | ProposalPart | InterruptPart | ErrorPart

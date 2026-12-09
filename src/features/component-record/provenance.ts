@@ -27,6 +27,8 @@ export function describeProvenance(e: ProvenanceEntry): string {
       return 'Restored from a version'
     case 'fix':
       return 'Applied a finding fix'
+    case 'cost':
+      return 'Applied a cost scenario'
     default:
       return `Changed by ${e.source}`
   }

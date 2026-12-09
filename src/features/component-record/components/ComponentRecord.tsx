@@ -3,6 +3,7 @@ import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { ConfirmDialog, ErrorState, ForbiddenState, ListSkeleton } from '@/components/feedback'
+import { ComponentCostSection } from '@/features/cost-explorer'
 import { submitUiActions } from '@/services/changeset.service'
 import { catalogQuery } from '@/shared/api/catalog'
 import { isApiError } from '@/shared/api/errors'
@@ -74,6 +75,16 @@ export function ComponentRecord({
       <RecordHeader arcId={arcId} record={r} category={catalog.data?.get(c.kind)?.category} />
       <LocationField record={r} readOnly={readOnly} />
       <ConfigForm record={r} readOnly={readOnly} />
+      <ComponentCostSection
+        arcId={arcId}
+        componentId={c.id}
+        readOnly={Boolean(readOnly)}
+        wrap={(content, actions) => (
+          <Section title="Cost" actions={actions}>
+            {content}
+          </Section>
+        )}
+      />
       <ConnectionsSection record={r} readOnly={readOnly} />
       <RelatedSection record={r} />
       <HistorySection record={r} />

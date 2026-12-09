@@ -8,6 +8,7 @@ const SOURCES = {
   import: { label: 'Import', dot: 'bg-src-import' },
   restore: { label: 'Restore', dot: 'bg-src-restore' },
   fix: { label: 'Fix', dot: 'bg-src-fix' },
+  ci: { label: 'Git', dot: 'bg-src-import' },
 } as const
 
 export type ProvenanceSource = keyof typeof SOURCES

@@ -63,6 +63,27 @@ export function stepLabel(
     }
     case 'verify':
       return 'Sandbox check'
+    case 'sandbox': {
+      const attempt = count(detail, 'attempt')
+      return attempt !== null && attempt > 1
+        ? `Sandbox test · retry ${attempt - 1}`
+        : 'Sandbox test · fmt, init, validate, plan'
+    }
+    case 'scan':
+      return detail.target === 'proposal'
+        ? 'Security scan · the proposal (Checkov, sandbox)'
+        : 'Security scan · current architecture (Checkov, sandbox)'
+    case 'placement': {
+      const placed = Array.isArray(detail.placed) ? detail.placed.length : 0
+      return placed > 0 ? `Placed ${placed} in the network` : 'Placement'
+    }
+    case 'sync': {
+      const from = count(detail, 'fromRevision')
+      const to = count(detail, 'toRevision')
+      return from !== null && to !== null
+        ? `Architecture changed · r${from} → r${to}`
+        : 'Synced with the latest architecture'
+    }
     case 'resume':
       return 'Resumed'
     case 'model_error':

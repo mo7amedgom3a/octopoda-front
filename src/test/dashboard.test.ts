@@ -39,6 +39,7 @@ describe('navigation', () => {
       'Imports',
       'Terminal',
       'Sync health',
+      'Git',
       'Agent',
     ])
     expect(new Set(items.map((i) => i.to)).size).toBe(items.length)

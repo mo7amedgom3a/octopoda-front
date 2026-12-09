@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useEstimate, useVersions } from '../api/hooks'
 import { byCategory, byComponent } from '../lib/cost-breakdown'
 import { CostPanel } from './CostPanel'
+import { LiveCostCard } from './LiveCostCard'
 
 export interface CostSearch {
   version?: string
@@ -26,6 +27,7 @@ export function CostScreen({
   search,
   onSearch,
   trend,
+  explore,
   defaultVersionId,
 }: {
   architectureId: string
@@ -33,6 +35,8 @@ export function CostScreen({
   onSearch: (next: Partial<CostSearch>) => void
   /** Cost across versions; the route passes it in (it needs the insights feature). */
   trend?: ReactNode
+  /** What-if levers and charts on the live graph; the route passes it in (cost-explorer feature). */
+  explore?: ReactNode
   /** The version to show when the URL names none: the latest one with a saved estimate. */
   defaultVersionId?: string
 }) {
@@ -51,7 +55,7 @@ export function CostScreen({
   return (
     <Page
       title="Cost"
-      description="Monthly estimate saved with each version's scan. Try another workload profile below."
+      description="The live estimate follows every change; the saved estimate comes with each version's scan."
       toolbar={
         versions.data && versions.data.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -77,6 +81,21 @@ export function CostScreen({
         ) : undefined
       }
     >
+      <LiveCostCard
+        architectureId={architectureId}
+        savedCents={data?.totalCents}
+        savedLabel={selected ? `v${selected.seq}` : undefined}
+      />
+      {explore && (
+        <PageSection
+          title="Explore"
+          className="mt-6"
+          actions={<span className="text-ink-3 text-xs">Nothing changes until you apply</span>}
+        >
+          {explore}
+        </PageSection>
+      )}
+      <div className="h-6" aria-hidden />
       {versions.isError ? (
         <ErrorState error={versions.error} onRetry={() => void versions.refetch()} />
       ) : versions.isPending ? (

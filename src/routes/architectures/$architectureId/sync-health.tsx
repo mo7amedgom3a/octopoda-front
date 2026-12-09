@@ -1,12 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 
-import { PagePlaceholder } from '@/components/layout'
+import { SyncHealthScreen } from '@/features/sync-health'
 
 export const Route = createFileRoute('/architectures/$architectureId/sync-health')({
-  component: () => (
-    <PagePlaceholder
-      title="Sync Health"
-      description="Adapter status, lag, coverage and conflicts."
-    />
-  ),
+  component: function SyncHealthRoute() {
+    const { architectureId } = Route.useParams()
+    return <SyncHealthScreen architectureId={architectureId} />
+  },
 })
