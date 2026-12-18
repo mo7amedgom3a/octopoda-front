@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Archive, ArchiveRestore, Network, Plus } from 'lucide-react'
+import { Archive, ArchiveRestore, Network, Plus, SquareTerminal } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
@@ -90,13 +90,20 @@ export function ProjectScreen({
             </span>
           }
           actions={
-            !archived && (
-              <RoleGate action="manage-project">
-                <Button onClick={() => setCreating(true)}>
-                  <Plus /> New architecture
-                </Button>
-              </RoleGate>
-            )
+            <span className="flex items-center gap-2">
+              <Button variant="outline" asChild>
+                <Link to="/projects/$projectId/workspaces" params={{ projectId }}>
+                  <SquareTerminal /> Workspaces
+                </Link>
+              </Button>
+              {!archived && (
+                <RoleGate action="manage-project">
+                  <Button onClick={() => setCreating(true)}>
+                    <Plus /> New architecture
+                  </Button>
+                </RoleGate>
+              )}
+            </span>
           }
         >
           {summary && <div className="mb-6">{summary}</div>}

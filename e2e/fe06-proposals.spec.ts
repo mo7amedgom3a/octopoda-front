@@ -146,16 +146,18 @@ test('FE-06: inbox, ghost diff, accept, reject, viewers, stale base', async ({
   await page.getByRole('tab', { name: /Accepted/ }).click()
   await expect(inbox.getByRole('button', { name: /Add an orders queue/ })).toBeVisible()
 
-  // 6 · Stale base: the graph moved after it was proposed → explained, Accept disabled.
+  // 6 · Stale base: the graph changed the same field after it was proposed → explained, Accept disabled.
   const { revision } = await idsByHandle(request, s)
   const p3 = await propose(request, s, 'Rename orders', [
     { op: 'component.update', targetId: ids.orders, path: '/name', value: 'orders-api' },
   ])
-  const moved = await request.post(`/v1/architectures/${s.arcId}/ui/actions`, {
+  // A conflicting edit (the same field): an unrelated one is rebased onto the head instead.
+  const moved = await request.post(`/v1/architectures/${s.arcId}/change-sets`, {
     headers: { ...s.headers, 'Idempotency-Key': crypto.randomUUID() },
     data: {
       baseRevision: revision,
-      actions: [{ type: 'add', kind: 'aws_s3_bucket', ref: 'x', name: 'late', handle: 'late' }],
+      source: { component: 'canvas' },
+      ops: [{ op: 'component.update', targetId: ids.orders, path: '/name', value: 'orders-svc' }],
     },
   })
   expect(moved.ok()).toBe(true)

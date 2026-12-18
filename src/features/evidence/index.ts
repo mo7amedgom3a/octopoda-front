@@ -20,3 +20,4 @@ export {
   toJobSteps,
 } from './lib/presentation'
 export { scanStartOf, useFollowScans } from './hooks/useFollowScans'
+export { useStartScan } from './api/mutations'

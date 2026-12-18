@@ -6,6 +6,7 @@ import {
   findingsDeltaV1ArchitecturesArchitectureFindingsDeltaGet,
   getVersionV1ArchitecturesArchitectureVersionsVersionGet,
   listVersionsV1ArchitecturesArchitectureVersionsGet,
+  rangeCommentV1ArchitecturesArchitecturePrCommentGet,
   unwrap,
 } from '@/shared/api/sdk'
 
@@ -60,6 +61,21 @@ export const findingsDeltaQuery = (architectureId: string, from: string, to: str
     queryFn: () =>
       unwrap(
         findingsDeltaV1ArchitecturesArchitectureFindingsDeltaGet({
+          path: { architecture: architectureId },
+          query: { from, to },
+          throwOnError: true,
+        }),
+      ),
+    staleTime: 30_000,
+  })
+
+/** The PR comment a pull request from `from` to `to` would carry (component diff, findings, cost). */
+export const prCommentQuery = (architectureId: string, from: string, to: string) =>
+  queryOptions({
+    queryKey: keys.prComment(architectureId, from, to),
+    queryFn: () =>
+      unwrap(
+        rangeCommentV1ArchitecturesArchitecturePrCommentGet({
           path: { architecture: architectureId },
           query: { from, to },
           throwOnError: true,

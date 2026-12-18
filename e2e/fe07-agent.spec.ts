@@ -16,7 +16,7 @@ test('FE-07: agent chat streams a run, proposes a change, and a question gets so
   browser,
   request,
 }) => {
-  test.setTimeout(240_000)
+  test.setTimeout(480_000)
   const s = await seedArchitecture(request, 'fe07')
   // The agents reason over a real graph; the orders fixture is the one the demo uses.
   await importPlan(request, s, PLAN)
@@ -43,7 +43,9 @@ test('FE-07: agent chat streams a run, proposes a change, and a question gets so
   await expect(page.getByTestId('agent-run')).toBeVisible({ timeout: 20_000 })
   await expect(page.getByTestId('agent-step').first()).toBeVisible({ timeout: 20_000 })
   const card = page.getByTestId('agent-proposal')
-  await expect(card).toHaveCount(1, { timeout: 120_000 })
+  // The planner sandbox-tests its draft (fmt/init/validate/plan) and repairs it before proposing,
+  // so give it the agents' whole run budget (AGENTS_RUN_TIMEOUT_SECONDS, 300 s).
+  await expect(card).toHaveCount(1, { timeout: 300_000 })
   await expect(card).toContainText('Agent: Make orders production-ready for 2k rps')
 
   // 4 · Review → the ghost diff on the canvas → Accept.

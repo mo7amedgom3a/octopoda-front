@@ -1,2 +1,2 @@
 // Command palette (cmdk) and keyboard shortcuts. — Public API of this feature. Other code imports only from here.
-export {}
+export { CommandPalette } from './components/CommandPalette'

@@ -1,0 +1,31 @@
+/**
+ * Commands for the canvas from outside it (the ⌘K palette). A command sent while the canvas is
+ * not mounted (the palette navigates there first) waits until the canvas takes it.
+ */
+export type CanvasCommand = { type: 'tidy' } | { type: 'focus'; componentId: string }
+
+type Listener = (command: CanvasCommand) => void
+
+let pending: CanvasCommand | null = null
+const listeners = new Set<Listener>()
+
+export function sendCanvasCommand(command: CanvasCommand) {
+  if (listeners.size === 0) {
+    pending = command
+    return
+  }
+  for (const listener of listeners) listener(command)
+}
+
+/** Subscribe the mounted canvas; a command that arrived before it mounted is delivered first. */
+export function listenCanvasCommands(listener: Listener): () => void {
+  listeners.add(listener)
+  if (pending) {
+    const command = pending
+    pending = null
+    listener(command)
+  }
+  return () => {
+    listeners.delete(listener)
+  }
+}

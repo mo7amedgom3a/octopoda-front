@@ -18,7 +18,6 @@ import { Route as ArchitecturesIndexRouteImport } from './../routes/architecture
 import { Route as ArchitecturesArchitectureIdRouteRouteImport } from './../routes/architectures/$architectureId/route'
 import { Route as GitSetupRouteImport } from './../routes/git/setup'
 import { Route as ProjectsIndexRouteImport } from './../routes/projects/index'
-import { Route as ProjectsProjectIdRouteImport } from './../routes/projects/$projectId'
 import { Route as ArchitecturesArchitectureIdIndexRouteImport } from './../routes/architectures/$architectureId/index'
 import { Route as ArchitecturesArchitectureIdAgentRouteImport } from './../routes/architectures/$architectureId/agent'
 import { Route as ArchitecturesArchitectureIdCodeRouteImport } from './../routes/architectures/$architectureId/code'
@@ -33,6 +32,8 @@ import { Route as ArchitecturesArchitectureIdTerminalRouteImport } from './../ro
 import { Route as ArchitecturesArchitectureIdTerraformRouteImport } from './../routes/architectures/$architectureId/terraform'
 import { Route as ArchitecturesArchitectureIdVersionsRouteImport } from './../routes/architectures/$architectureId/versions'
 import { Route as OrgsOrgSettingsRouteImport } from './../routes/orgs/$org/settings'
+import { Route as ProjectsProjectIdIndexRouteImport } from './../routes/projects/$projectId/index'
+import { Route as ProjectsProjectIdWorkspacesRouteImport } from './../routes/projects/$projectId/workspaces'
 import { Route as ArchitecturesArchitectureIdComponentsComponentIdRouteImport } from './../routes/architectures/$architectureId/components/$componentId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -79,11 +80,6 @@ const GitSetupRoute = GitSetupRouteImport.update({
 const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
   id: '/projects/',
   path: '/projects/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
-  id: '/projects/$projectId',
-  path: '/projects/$projectId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArchitecturesArchitectureIdIndexRoute =
@@ -169,6 +165,17 @@ const OrgsOrgSettingsRoute = OrgsOrgSettingsRouteImport.update({
   path: '/orgs/$org/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProjectsProjectIdIndexRoute = ProjectsProjectIdIndexRouteImport.update({
+  id: '/projects/$projectId/',
+  path: '/projects/$projectId/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsProjectIdWorkspacesRoute =
+  ProjectsProjectIdWorkspacesRouteImport.update({
+    id: '/projects/$projectId/workspaces',
+    path: '/projects/$projectId/workspaces',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ArchitecturesArchitectureIdComponentsComponentIdRoute =
   ArchitecturesArchitectureIdComponentsComponentIdRouteImport.update({
     id: '/components/$componentId',
@@ -184,7 +191,6 @@ export interface FileRoutesByFullPath {
   '/security': typeof SecurityRoute
   '/architectures/$architectureId': typeof ArchitecturesArchitectureIdRouteRouteWithChildren
   '/git/setup': typeof GitSetupRoute
-  '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/architectures/': typeof ArchitecturesIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/architectures/$architectureId/agent': typeof ArchitecturesArchitectureIdAgentRoute
@@ -200,7 +206,9 @@ export interface FileRoutesByFullPath {
   '/architectures/$architectureId/terraform': typeof ArchitecturesArchitectureIdTerraformRoute
   '/architectures/$architectureId/versions': typeof ArchitecturesArchitectureIdVersionsRoute
   '/orgs/$org/settings': typeof OrgsOrgSettingsRoute
+  '/projects/$projectId/workspaces': typeof ProjectsProjectIdWorkspacesRoute
   '/architectures/$architectureId/': typeof ArchitecturesArchitectureIdIndexRoute
+  '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
   '/architectures/$architectureId/components/$componentId': typeof ArchitecturesArchitectureIdComponentsComponentIdRoute
 }
 export interface FileRoutesByTo {
@@ -210,7 +218,6 @@ export interface FileRoutesByTo {
   '/design': typeof DesignRoute
   '/security': typeof SecurityRoute
   '/git/setup': typeof GitSetupRoute
-  '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/architectures': typeof ArchitecturesIndexRoute
   '/projects': typeof ProjectsIndexRoute
   '/architectures/$architectureId/agent': typeof ArchitecturesArchitectureIdAgentRoute
@@ -226,7 +233,9 @@ export interface FileRoutesByTo {
   '/architectures/$architectureId/terraform': typeof ArchitecturesArchitectureIdTerraformRoute
   '/architectures/$architectureId/versions': typeof ArchitecturesArchitectureIdVersionsRoute
   '/orgs/$org/settings': typeof OrgsOrgSettingsRoute
+  '/projects/$projectId/workspaces': typeof ProjectsProjectIdWorkspacesRoute
   '/architectures/$architectureId': typeof ArchitecturesArchitectureIdIndexRoute
+  '/projects/$projectId': typeof ProjectsProjectIdIndexRoute
   '/architectures/$architectureId/components/$componentId': typeof ArchitecturesArchitectureIdComponentsComponentIdRoute
 }
 export interface FileRoutesById {
@@ -238,7 +247,6 @@ export interface FileRoutesById {
   '/security': typeof SecurityRoute
   '/architectures/$architectureId': typeof ArchitecturesArchitectureIdRouteRouteWithChildren
   '/git/setup': typeof GitSetupRoute
-  '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/architectures/': typeof ArchitecturesIndexRoute
   '/projects/': typeof ProjectsIndexRoute
   '/architectures/$architectureId/agent': typeof ArchitecturesArchitectureIdAgentRoute
@@ -254,7 +262,9 @@ export interface FileRoutesById {
   '/architectures/$architectureId/terraform': typeof ArchitecturesArchitectureIdTerraformRoute
   '/architectures/$architectureId/versions': typeof ArchitecturesArchitectureIdVersionsRoute
   '/orgs/$org/settings': typeof OrgsOrgSettingsRoute
+  '/projects/$projectId/workspaces': typeof ProjectsProjectIdWorkspacesRoute
   '/architectures/$architectureId/': typeof ArchitecturesArchitectureIdIndexRoute
+  '/projects/$projectId/': typeof ProjectsProjectIdIndexRoute
   '/architectures/$architectureId/components/$componentId': typeof ArchitecturesArchitectureIdComponentsComponentIdRoute
 }
 export interface FileRouteTypes {
@@ -267,7 +277,6 @@ export interface FileRouteTypes {
     | '/security'
     | '/architectures/$architectureId'
     | '/git/setup'
-    | '/projects/$projectId'
     | '/architectures/'
     | '/projects/'
     | '/architectures/$architectureId/agent'
@@ -283,7 +292,9 @@ export interface FileRouteTypes {
     | '/architectures/$architectureId/terraform'
     | '/architectures/$architectureId/versions'
     | '/orgs/$org/settings'
+    | '/projects/$projectId/workspaces'
     | '/architectures/$architectureId/'
+    | '/projects/$projectId/'
     | '/architectures/$architectureId/components/$componentId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -293,7 +304,6 @@ export interface FileRouteTypes {
     | '/design'
     | '/security'
     | '/git/setup'
-    | '/projects/$projectId'
     | '/architectures'
     | '/projects'
     | '/architectures/$architectureId/agent'
@@ -309,7 +319,9 @@ export interface FileRouteTypes {
     | '/architectures/$architectureId/terraform'
     | '/architectures/$architectureId/versions'
     | '/orgs/$org/settings'
+    | '/projects/$projectId/workspaces'
     | '/architectures/$architectureId'
+    | '/projects/$projectId'
     | '/architectures/$architectureId/components/$componentId'
   id:
     | '__root__'
@@ -320,7 +332,6 @@ export interface FileRouteTypes {
     | '/security'
     | '/architectures/$architectureId'
     | '/git/setup'
-    | '/projects/$projectId'
     | '/architectures/'
     | '/projects/'
     | '/architectures/$architectureId/agent'
@@ -336,7 +347,9 @@ export interface FileRouteTypes {
     | '/architectures/$architectureId/terraform'
     | '/architectures/$architectureId/versions'
     | '/orgs/$org/settings'
+    | '/projects/$projectId/workspaces'
     | '/architectures/$architectureId/'
+    | '/projects/$projectId/'
     | '/architectures/$architectureId/components/$componentId'
   fileRoutesById: FileRoutesById
 }
@@ -348,10 +361,11 @@ export interface RootRouteChildren {
   SecurityRoute: typeof SecurityRoute
   ArchitecturesArchitectureIdRouteRoute: typeof ArchitecturesArchitectureIdRouteRouteWithChildren
   GitSetupRoute: typeof GitSetupRoute
-  ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
   ArchitecturesIndexRoute: typeof ArchitecturesIndexRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
   OrgsOrgSettingsRoute: typeof OrgsOrgSettingsRoute
+  ProjectsProjectIdWorkspacesRoute: typeof ProjectsProjectIdWorkspacesRoute
+  ProjectsProjectIdIndexRoute: typeof ProjectsProjectIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -417,13 +431,6 @@ declare module '@tanstack/react-router' {
       path: '/projects'
       fullPath: '/projects/'
       preLoaderRoute: typeof ProjectsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/projects/$projectId': {
-      id: '/projects/$projectId'
-      path: '/projects/$projectId'
-      fullPath: '/projects/$projectId'
-      preLoaderRoute: typeof ProjectsProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/architectures/$architectureId/': {
@@ -524,6 +531,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgsOrgSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/projects/$projectId/': {
+      id: '/projects/$projectId/'
+      path: '/projects/$projectId'
+      fullPath: '/projects/$projectId/'
+      preLoaderRoute: typeof ProjectsProjectIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects/$projectId/workspaces': {
+      id: '/projects/$projectId/workspaces'
+      path: '/projects/$projectId/workspaces'
+      fullPath: '/projects/$projectId/workspaces'
+      preLoaderRoute: typeof ProjectsProjectIdWorkspacesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/architectures/$architectureId/components/$componentId': {
       id: '/architectures/$architectureId/components/$componentId'
       path: '/components/$componentId'
@@ -594,10 +615,11 @@ const rootRouteChildren: RootRouteChildren = {
   ArchitecturesArchitectureIdRouteRoute:
     ArchitecturesArchitectureIdRouteRouteWithChildren,
   GitSetupRoute: GitSetupRoute,
-  ProjectsProjectIdRoute: ProjectsProjectIdRoute,
   ArchitecturesIndexRoute: ArchitecturesIndexRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
   OrgsOrgSettingsRoute: OrgsOrgSettingsRoute,
+  ProjectsProjectIdWorkspacesRoute: ProjectsProjectIdWorkspacesRoute,
+  ProjectsProjectIdIndexRoute: ProjectsProjectIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

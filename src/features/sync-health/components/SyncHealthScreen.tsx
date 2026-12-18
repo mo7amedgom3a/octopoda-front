@@ -11,6 +11,9 @@ import { syncHealthQuery } from '@/features/workspace'
 import type { AdapterHealthOut, SyncOut } from '@/shared/api/sdk'
 import { cn } from '@/shared/lib/utils'
 
+import { AdapterRegistry } from './AdapterRegistry'
+import { AttemptHistory } from './AttemptHistory'
+
 /** Adapter health for the project, then the architecture's git sync: state, conflicts, timeline. */
 export function SyncHealthScreen({ architectureId }: { architectureId: string }) {
   const arc = useQuery(architectureQuery(architectureId))
@@ -31,10 +34,20 @@ export function SyncHealthScreen({ architectureId }: { architectureId: string })
           <ListSkeleton rows={3} />
         ) : health.error ? (
           <ErrorState error={health.error} />
-        ) : health.data?.adapters.length ? (
-          <Adapters adapters={health.data.adapters} />
         ) : (
-          <p className="text-ink-3 text-sm">No adapters report for this project yet.</p>
+          <div className="space-y-4">
+            {health.data?.adapters.length ? (
+              <Adapters adapters={health.data.adapters} />
+            ) : (
+              <p className="text-ink-3 text-sm">No adapters report for this project yet.</p>
+            )}
+            {arc.data && (
+              <AttemptHistory
+                projectId={arc.data.projectId}
+                adapters={health.data?.adapters ?? []}
+              />
+            )}
+          </div>
         )}
       </PageSection>
 
@@ -53,6 +66,10 @@ export function SyncHealthScreen({ architectureId }: { architectureId: string })
             description="Bind one on the Git page to keep it and this architecture in sync both ways."
           />
         )}
+      </PageSection>
+
+      <PageSection title="Adapter registry">
+        <AdapterRegistry />
       </PageSection>
     </Page>
   )

@@ -69,7 +69,17 @@ export function StudioHeader({
         <span className="text-2xs text-ink-3 tabular font-mono">rev {revision}</span>
       )}
       <div className="ml-auto flex items-center gap-2">
-        {health.data && <StatusBadge kind="sync" value={health.data.status} />}
+        {health.data && (
+          <Link
+            to="/architectures/$architectureId/sync-health"
+            params={{ architectureId: arcId }}
+            aria-label={`Sync health: ${health.data.status}`}
+            data-testid="sync-chip"
+            className="rounded-full focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <StatusBadge kind="sync" value={health.data.status} />
+          </Link>
+        )}
         <Tooltip>
           <TooltipTrigger asChild>
             <span

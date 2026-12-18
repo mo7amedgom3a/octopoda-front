@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 import {
   findingsDeltaQuery,
+  prCommentQuery,
   versionDiffQuery,
   versionGraphQuery,
   versionListQuery,
@@ -28,6 +29,7 @@ import type { Version } from '../types'
 import { DiffPanel } from './DiffPanel'
 import { ExportButton } from './ExportButton'
 import { FindingsDeltaPanel } from './FindingsDeltaPanel'
+import { PrCommentPanel } from './PrCommentPanel'
 import { RestoreDialog } from './RestoreDialog'
 import { VersionCanvas } from './VersionCanvas'
 import { VersionTimeline } from './VersionTimeline'
@@ -115,6 +117,10 @@ export function VersionsScreen({
   const delta = useQuery({
     ...findingsDeltaQuery(architectureId, from?.id ?? '', to?.id ?? ''),
     enabled: Boolean(from && to && from.id !== to.id),
+  })
+  const prComment = useQuery({
+    ...prCommentQuery(architectureId, from?.id ?? '', to?.id ?? ''),
+    enabled: Boolean(from && to && from.seq < to.seq),
   })
 
   const toGraph = useMemo(() => (graphTo.data ? toGraphData(graphTo.data) : null), [graphTo.data])
@@ -365,6 +371,14 @@ export function VersionsScreen({
                 to={to}
               />
             </div>
+            <PrCommentPanel
+              markdown={prComment.data?.markdown}
+              loading={prComment.isPending}
+              error={prComment.error}
+              onRetry={() => void prComment.refetch()}
+              from={from}
+              to={to}
+            />
           </div>
         </div>
       ) : null}

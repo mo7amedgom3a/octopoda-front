@@ -14,6 +14,7 @@ export const keys = {
   syncHealth: (projectId: string) => ['sync-health', projectId] as const,
   syncAttempts: (projectId: string, params?: Params) =>
     ['sync-attempts', projectId, params ?? {}] as const,
+  adapters: () => ['adapters'] as const,
 
   view: (arcId: string) => ['view', arcId] as const,
   graph: (arcId: string) => ['graph', arcId] as const,
@@ -44,6 +45,8 @@ export const keys = {
   findingsDelta: (arcId: string, from: string, to: string) =>
     ['findings', arcId, 'delta', from, to] as const,
   finding: (findingId: string) => ['finding', findingId] as const,
+  prComment: (arcId: string, from: string, to: string) =>
+    ['versions', arcId, 'pr-comment', from, to] as const,
   /** `versionId` narrows it; the bare prefix invalidates every version's estimate. */
   estimate: (arcId: string, versionId?: string) =>
     (versionId ? ['estimate', arcId, versionId] : ['estimate', arcId]) as readonly unknown[],
@@ -77,6 +80,8 @@ export const keys = {
   gitOnboarding: (arcId: string) => ['git-onboarding', arcId] as const,
   /** The caller's sandbox for an architecture (Terminal page). */
   sandbox: (arcId: string) => ['sandbox', arcId] as const,
+  /** Every sandbox workspace in a project (the project Workspaces page). */
+  workspaces: (projectId: string) => ['workspaces', projectId] as const,
 
   /** Org dashboards (insights). One prefix, so a switch of org or a refresh clears them all. */
   orgOverview: (org: string) => ['insights', org, 'overview'] as const,

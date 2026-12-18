@@ -48,6 +48,7 @@ import {
 import { keys } from '@/shared/api/keys'
 import { usePermission } from '@/shared/auth/permissions'
 import { exportCanvasPng } from '@/shared/lib/export-image'
+import { listenCanvasCommands } from '@/shared/lib/canvas-commands'
 import { useEvidenceBadges } from '@/services/evidence-badges'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -546,6 +547,29 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
     { enabled: !readOnly },
   )
   useHotkeys('shift+1', () => void rf.fitView({ padding: 0.2, maxZoom: 1, duration: 200 }))
+
+  // ⌘K palette commands. Wait for the model: a command can arrive before the graph loads.
+  const ready = Boolean(model)
+  useEffect(() => {
+    if (!ready) return
+    return listenCanvasCommands((command) => {
+      if (command.type === 'tidy') {
+        if (!readOnly) void tidy()
+        return
+      }
+      useGraphStore.getState().select([command.componentId])
+      setTimeout(
+        () =>
+          void rf.fitView({
+            nodes: [{ id: command.componentId }],
+            padding: 0.6,
+            maxZoom: 1.2,
+            duration: 250,
+          }),
+        50,
+      )
+    })
+  }, [ready, readOnly, tidy, rf])
 
   // --- render ---------------------------------------------------------------------------------
 

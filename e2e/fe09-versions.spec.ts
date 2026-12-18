@@ -93,7 +93,10 @@ test('W8: compare two versions, see the findings delta, and restore as a proposa
   ])
 
   const page = await (
-    await browser.newContext({ viewport: { width: 1500, height: 1100 } })
+    await browser.newContext({
+      viewport: { width: 1500, height: 1100 },
+      permissions: ['clipboard-read', 'clipboard-write'],
+    })
   ).newPage()
   await openStudio(page, s.session, s.arcId)
   await page.getByRole('link', { name: 'Versions' }).click()
@@ -137,6 +140,18 @@ test('W8: compare two versions, see the findings delta, and restore as a proposa
 
   // No scans yet: the delta says so instead of implying zero findings.
   await expect(page.getByTestId('findings-delta')).toContainText('Not scanned yet')
+
+  // W8 part 2: the PR comment a pull request between the two versions would carry (FE-11).
+  const comment = page.getByTestId('pr-comment')
+  await expect(comment).toContainText('Components added')
+  await expect(comment).toContainText('queue')
+  await expect(comment).toContainText('Not scanned yet')
+  await comment.getByRole('button', { name: 'markdown', exact: true }).click()
+  await expect(comment.getByTestId('pr-comment-markdown')).toContainText('| Changes | Count |')
+  await comment.getByRole('button', { name: 'Copy markdown' }).click()
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('### ')
 
   // A complete delta (stubbed; real scans take a minute) lists new and fixed findings.
   const completeDelta = {

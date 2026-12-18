@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { ArchitectureRowStats, ProjectSummary } from '@/features/insights'
 import { ProjectScreen } from '@/features/workspace'
 
-export const Route = createFileRoute('/projects/$projectId')({
+export const Route = createFileRoute('/projects/$projectId/')({
   component: function ProjectHome() {
     const { projectId } = Route.useParams()
     return (
