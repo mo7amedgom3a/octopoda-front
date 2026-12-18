@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 import { ErrorState } from '@/components/feedback'
 import { architectureQuery } from '@/features/architecture-canvas'
 import { proposalsQuery } from '@/features/proposals'
+import { TerraformCodeControls } from '@/features/terraform-code'
 import { TerraformPlanControls } from '@/features/terraform-plans'
 import {
   Select,
@@ -17,7 +18,7 @@ import {
   SelectValue,
 } from '@/shared/ui/select'
 
-import type { TerraformSource } from '../api/preview'
+import { liveTerraformQuery, terraformModuleQuery, type TerraformSource } from '../api/preview'
 import { versionListQuery } from '../api/queries'
 import { ExportButton } from './ExportButton'
 import { TerraformIcon } from './TerraformIcon'
@@ -103,7 +104,11 @@ export function TerraformScreen({
           {source.kind === 'proposal' &&
             `What “${proposal?.title ?? 'this proposal'}” would change, against the live head`}
         </span>
+        {source.kind !== 'proposal' && (
+          <CodeSourceHint architectureId={architectureId} source={source} />
+        )}
         <div className="ml-auto flex items-center gap-2">
+          {source.kind !== 'proposal' && <TerraformCodeControls architectureId={architectureId} />}
           {source.kind !== 'proposal' && (
             <TerraformPlanControls
               architectureId={architectureId}
@@ -162,4 +167,36 @@ export function TerraformScreen({
       <TerraformModuleView architectureId={architectureId} source={source} className="flex-1" />
     </div>
   )
+}
+
+/** Whether the module on screen is the approved agent code, or the static render (and why). */
+function CodeSourceHint({
+  architectureId,
+  source,
+}: {
+  architectureId: string
+  source: TerraformSource
+}) {
+  const live = useQuery({ ...liveTerraformQuery(architectureId), enabled: source.kind === 'live' })
+  const version = useQuery({
+    ...terraformModuleQuery(architectureId, source.kind === 'version' ? source.versionId : ''),
+    enabled: source.kind === 'version',
+  })
+  const module = source.kind === 'version' ? version.data : live.data
+  if (!module) return null
+  if (module.source === 'code') {
+    return (
+      <span className="text-2xs text-ink-3 font-mono" data-testid="terraform-code-source">
+        Agent code {module.codeId}
+      </span>
+    )
+  }
+  if (module.codeStale) {
+    return (
+      <span className="text-2xs text-amber-fg" data-testid="terraform-code-source">
+        Static render: the approved agent code is stale
+      </span>
+    )
+  }
+  return null
 }

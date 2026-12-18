@@ -383,6 +383,52 @@ export const zChildrenOut = z.object({
 });
 
 /**
+ * CodeIssueOut
+ */
+export const zCodeIssueOut = z.object({
+    code: z.string(),
+    severity: z.enum(['error', 'warning']),
+    message: z.string(),
+    file: z.string().nullish(),
+    line: z.int().nullish(),
+    component: z.string().nullish()
+});
+
+/**
+ * CodeContractOut
+ */
+export const zCodeContractOut = z.object({
+    passed: z.boolean(),
+    covered: z.int(),
+    components: z.int(),
+    issues: z.array(zCodeIssueOut).optional().default([])
+});
+
+/**
+ * CodeStepOut
+ */
+export const zCodeStepOut = z.object({
+    name: z.string(),
+    ok: z.boolean(),
+    skipped: z.boolean().optional().default(false),
+    summary: z.string().nullish()
+});
+
+/**
+ * CodeValidationOut
+ */
+export const zCodeValidationOut = z.object({
+    passed: z.boolean(),
+    verified: z.boolean(),
+    steps: z.array(zCodeStepOut).optional().default([]),
+    diagnostics: z.array(z.record(z.string(), z.unknown())).optional().default([]),
+    plan: z.record(z.string(), z.unknown()).nullish(),
+    findings: z.array(z.record(z.string(), z.unknown())).optional().default([]),
+    repairs: z.int().optional().default(0),
+    skipped: z.string().nullish()
+});
+
+/**
  * ColorOut
  */
 export const zColorOut = z.object({
@@ -692,6 +738,13 @@ export const zEdgesOut = z.object({
 });
 
 /**
+ * EditCodeIn
+ */
+export const zEditCodeIn = z.object({
+    files: z.record(z.string(), z.string())
+});
+
+/**
  * Environment
  */
 export const zEnvironment = z.enum([
@@ -769,6 +822,33 @@ export const zExportJobPageOut = z.object({
 });
 
 /**
+ * FileDiffOut
+ */
+export const zFileDiffOut = z.object({
+    path: z.string(),
+    status: z.enum([
+        'added',
+        'removed',
+        'modified',
+        'unchanged'
+    ]),
+    added: z.int(),
+    removed: z.int(),
+    patch: z.string().optional().default('')
+});
+
+/**
+ * CodeDiffOut
+ */
+export const zCodeDiffOut = z.object({
+    codeId: z.string(),
+    against: z.string(),
+    files: z.array(zFileDiffOut),
+    added: z.int(),
+    removed: z.int()
+});
+
+/**
  * FilesWrittenOut
  */
 export const zFilesWrittenOut = z.object({
@@ -818,6 +898,22 @@ export const zFormatOut = z.object({
 });
 
 /**
+ * GenerateCodeIn
+ */
+export const zGenerateCodeIn = z.object({
+    mode: z.enum(['full', 'update']).nullish(),
+    request: z.string().max(2000).nullish()
+});
+
+/**
+ * GenerateCodeOut
+ */
+export const zGenerateCodeOut = z.object({
+    sessionId: z.string(),
+    runId: z.string()
+});
+
+/**
  * HclDiagnosticOut
  */
 export const zHclDiagnosticOut = z.object({
@@ -857,7 +953,10 @@ export const zHclModuleOut = z.object({
     layout: z.string().optional().default('modules'),
     reviewed: z.boolean().optional().default(false),
     planId: z.string().nullish(),
-    planStale: z.boolean().optional().default(false)
+    planStale: z.boolean().optional().default(false),
+    source: z.string().optional().default('static'),
+    codeId: z.string().nullish(),
+    codeStale: z.boolean().optional().default(false)
 });
 
 /**
@@ -2358,6 +2457,57 @@ export const zTerminalTicketOut = z.object({
     protocol: z.string(),
     expiresAt: z.iso.datetime(),
     ttlSeconds: z.int()
+});
+
+/**
+ * TerraformCodeOut
+ *
+ * A code revision. ``files`` only on single-revision reads; lists carry ``fileCount``.
+ */
+export const zTerraformCodeOut = z.object({
+    id: z.string(),
+    architectureId: z.string(),
+    versionId: z.string().nullish(),
+    parentId: z.string().nullish(),
+    planId: z.string().nullish(),
+    status: z.enum([
+        'draft',
+        'approved',
+        'superseded',
+        'rejected'
+    ]),
+    origin: z.enum([
+        'agent',
+        'edit',
+        'static'
+    ]),
+    baseRevision: z.int(),
+    headRevision: z.int().nullish(),
+    stale: z.boolean().optional().default(false),
+    approvable: z.boolean().optional().default(false),
+    bundleHash: z.string(),
+    fileCount: z.int(),
+    files: z.array(zHclFileOut).nullish(),
+    addresses: z.record(z.string(), z.string()).optional().default({}),
+    validation: zCodeValidationOut,
+    contract: zCodeContractOut,
+    summary: z.string().nullish(),
+    runId: z.string().nullish(),
+    createdBy: z.record(z.string(), z.unknown()),
+    approvedBy: z.record(z.string(), z.unknown()).nullish(),
+    approvedAt: z.iso.datetime().nullish(),
+    createdAt: z.iso.datetime()
+});
+
+/**
+ * TerraformCodesOut
+ *
+ * The revision under review (newest draft, else the approved one), the one in force, history.
+ */
+export const zTerraformCodesOut = z.object({
+    latest: zTerraformCodeOut.nullish(),
+    approved: zTerraformCodeOut.nullish(),
+    history: z.array(zTerraformCodeOut).optional().default([])
 });
 
 /**
@@ -4230,6 +4380,86 @@ export const zEditTerraformPlanV1ArchitecturesArchitectureTerraformPlansPlanEdit
  * Successful Response
  */
 export const zEditTerraformPlanV1ArchitecturesArchitectureTerraformPlansPlanEditPostResponse = zTerraformPlanOut;
+
+export const zListTerraformCodeV1ArchitecturesArchitectureTerraformCodeGetPath = z.object({
+    architecture: z.string()
+});
+
+/**
+ * Successful Response
+ */
+export const zListTerraformCodeV1ArchitecturesArchitectureTerraformCodeGetResponse = zTerraformCodesOut;
+
+export const zGenerateTerraformCodeV1ArchitecturesArchitectureTerraformCodeGeneratePostBody = zGenerateCodeIn;
+
+export const zGenerateTerraformCodeV1ArchitecturesArchitectureTerraformCodeGeneratePostHeaders = z.object({
+    'Idempotency-Key': z.string().min(1).max(255)
+});
+
+export const zGenerateTerraformCodeV1ArchitecturesArchitectureTerraformCodeGeneratePostPath = z.object({
+    architecture: z.string()
+});
+
+/**
+ * Successful Response
+ */
+export const zGenerateTerraformCodeV1ArchitecturesArchitectureTerraformCodeGeneratePostResponse = zGenerateCodeOut;
+
+export const zGetTerraformCodeV1ArchitecturesArchitectureTerraformCodeCodeGetPath = z.object({
+    architecture: z.string(),
+    code: z.string()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetTerraformCodeV1ArchitecturesArchitectureTerraformCodeCodeGetResponse = zTerraformCodeOut;
+
+export const zDiffTerraformCodeV1ArchitecturesArchitectureTerraformCodeCodeDiffGetPath = z.object({
+    architecture: z.string(),
+    code: z.string()
+});
+
+export const zDiffTerraformCodeV1ArchitecturesArchitectureTerraformCodeCodeDiffGetQuery = z.object({
+    against: z.string().max(64).optional().default('parent')
+});
+
+/**
+ * Successful Response
+ */
+export const zDiffTerraformCodeV1ArchitecturesArchitectureTerraformCodeCodeDiffGetResponse = zCodeDiffOut;
+
+export const zApproveTerraformCodeV1ArchitecturesArchitectureTerraformCodeCodeApprovePostPath = z.object({
+    architecture: z.string(),
+    code: z.string()
+});
+
+/**
+ * Successful Response
+ */
+export const zApproveTerraformCodeV1ArchitecturesArchitectureTerraformCodeCodeApprovePostResponse = zTerraformCodeOut;
+
+export const zRejectTerraformCodeV1ArchitecturesArchitectureTerraformCodeCodeRejectPostPath = z.object({
+    architecture: z.string(),
+    code: z.string()
+});
+
+/**
+ * Successful Response
+ */
+export const zRejectTerraformCodeV1ArchitecturesArchitectureTerraformCodeCodeRejectPostResponse = zTerraformCodeOut;
+
+export const zEditTerraformCodeV1ArchitecturesArchitectureTerraformCodeCodeEditPostBody = zEditCodeIn;
+
+export const zEditTerraformCodeV1ArchitecturesArchitectureTerraformCodeCodeEditPostPath = z.object({
+    architecture: z.string(),
+    code: z.string()
+});
+
+/**
+ * Successful Response
+ */
+export const zEditTerraformCodeV1ArchitecturesArchitectureTerraformCodeCodeEditPostResponse = zTerraformCodeOut;
 
 export const zStartRunV1ArchitecturesArchitectureVersionsVersionRunsPostHeaders = z.object({
     'Idempotency-Key': z.string().min(1).max(255)
