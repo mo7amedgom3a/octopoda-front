@@ -570,7 +570,11 @@ function Actions({ architectureId, code }: { architectureId: string; code: Terra
           )}
           Push to git
         </Button>
-        <span className="text-ink-3 text-xs">Approved code is exported on the next push.</span>
+        <span className="text-ink-3 text-xs">
+          {binding.data.autoPush
+            ? 'Auto-push is on: approving pushed this code to git.'
+            : 'Auto-push is off: push to open a pull request with this code.'}
+        </span>
       </div>
     )
   }
@@ -586,9 +590,11 @@ function Actions({ architectureId, code }: { architectureId: string; code: Terra
           approve.mutate(code.id, {
             onSuccess: () =>
               toast.success(
-                binding.data
-                  ? 'Approved. Exports now use this code; push to git to open a pull request.'
-                  : 'Approved. Exports and the code view now use this code.',
+                !binding.data
+                  ? 'Approved. Exports and the code view now use this code.'
+                  : binding.data.autoPush
+                    ? 'Approved. It is being pushed to git: a pull request will follow.'
+                    : 'Approved. Exports now use this code; push to git to open a pull request.',
               ),
             onError: (error) => toast.error(errorMessage(error)),
           })

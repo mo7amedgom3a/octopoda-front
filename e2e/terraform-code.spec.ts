@@ -103,11 +103,13 @@ test('the agent writes Terraform, a person reviews and approves it', async ({
   await files.getByRole('combobox', { name: 'File' }).click()
   await page.getByRole('option', { name: 'README.md' }).click()
   await files.getByRole('button', { name: 'Edit' }).click()
-  const editor = files.locator('.monaco-editor textarea').first()
-  await editor.focus()
+  // Chromium Monaco reads keys through EditContext, not its textarea: click the text, then type.
+  await files.locator('.monaco-editor .view-lines').first().click()
   await page.keyboard.press('ControlOrMeta+End')
   await page.keyboard.type('\nEdited in the e2e.\n')
-  await files.getByRole('button', { name: 'Save as draft' }).click()
+  const save = files.getByRole('button', { name: 'Save as draft' })
+  await expect(save).toBeEnabled()
+  await save.click()
 
   await expect(review.locator('text=Edited by a person').first()).toBeVisible()
   await expect(validation).toContainText('— passed', { timeout: VERIFY_MS })
