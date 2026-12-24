@@ -248,7 +248,12 @@ test('MVP loop: a repository goes through the platform and back', async ({ brows
   })
 
   mkdirSync('evidence', { recursive: true })
-  const report = { spec: 'E2E-LOOP-02', finishedAt: new Date().toISOString(), result: 'passed' }
+  const report = {
+    spec: 'E2E-LOOP-02',
+    code: process.env.OCTO_CODE_DIGEST ?? null, // the release gate refuses evidence of other code
+    finishedAt: new Date().toISOString(),
+    result: 'passed',
+  }
   writeFileSync('evidence/mvp-loop.json', JSON.stringify({ ...report, steps }, null, 2) + '\n')
 })
 
