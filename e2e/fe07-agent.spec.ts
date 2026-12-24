@@ -10,7 +10,7 @@ const PLAN = readFileSync(
 
 /**
  * W5 (backlog §4): a change request streams a plan, ends in one proposal card, and the person
- * reviews and accepts it; a question is answered with sources and no proposal.
+ * reviews and accepts it; a question gets an answer and no proposal.
  */
 test('FE-07: agent chat streams a run, proposes a change, and a question gets sources', async ({
   browser,
@@ -66,14 +66,17 @@ test('FE-07: agent chat streams a run, proposes a change, and a question gets so
   await page.getByLabel('Message the agent').fill('What does this cost?')
   await page.getByRole('button', { name: 'Send message' }).click()
   await expect(page).toHaveURL(/[?&]session=ses_/)
-  await expect(page.getByText(/components at revision/)).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByText('Sources', { exact: true })).toBeVisible()
+  // A real model answers (the mock runtime's fixed wording is gone): wait for the run to finish,
+  // then it is an answer, not a proposal. Sources show only when it cites documents.
+  const finished = page.getByText(/^[\d,]+ tokens$/).last()
+  await expect(finished).toBeVisible({ timeout: 120_000 })
   await expect(page.getByTestId('agent-proposal')).toHaveCount(0)
 
   // 7 · Reload: the chat and its transcript come back from the URL.
   const chatUrl = page.url()
   await page.reload()
-  await expect(page.getByText(/components at revision/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/^[\d,]+ tokens$/).last()).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('What does this cost?', { exact: true })).toBeVisible()
   expect(page.url()).toBe(chatUrl)
 
   // 8 · A viewer reads the same chat but gets no composer.
@@ -85,7 +88,8 @@ test('FE-07: agent chat streams a run, proposes a change, and a question gets so
     { ...s.session, role: 'viewer' },
     `${s.arcId}/agent?session=${new URL(chatUrl).searchParams.get('session')}`,
   )
-  await expect(viewer.getByText(/components at revision/)).toBeVisible({ timeout: 20_000 })
+  await expect(viewer.getByText(/^[\d,]+ tokens$/).last()).toBeVisible({ timeout: 20_000 })
+  await expect(viewer.getByText('What does this cost?', { exact: true })).toBeVisible()
   await expect(viewer.getByLabel('Message the agent')).toHaveCount(0)
   await expect(
     viewer.getByText('You can read this chat. Talking to the agent needs the engineer role.'),

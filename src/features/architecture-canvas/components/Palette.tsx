@@ -16,6 +16,8 @@ const GROUPS: { key: KindCategory; label: string }[] = [
   { key: 'network', label: 'Network' },
   { key: 'compute', label: 'Compute' },
   { key: 'data', label: 'Data' },
+  { key: 'analytics', label: 'Analytics' },
+  { key: 'ai', label: 'AI/ML' },
   { key: 'messaging', label: 'Messaging' },
   { key: 'security', label: 'Security' },
   { key: 'observability', label: 'Observability' },

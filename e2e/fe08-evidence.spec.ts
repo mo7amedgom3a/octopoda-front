@@ -56,7 +56,7 @@ const ESTIMATE = {
     requestsPerMonth: 5_000_000,
     rps: 2,
     notes: ['Prices are list prices in USD, before discounts.'],
-    unpriced: [{ componentId: null, typeKey: 'aws_cloudwatch_dashboard', reason: 'No rule' }],
+    unpriced: [{ componentId: null, typeKey: 'aws_cloudwatch_log_stream', reason: 'No rule' }],
     hints: [],
   },
   lines: [

@@ -327,6 +327,18 @@ export const zBinding = z.object({
 });
 
 /**
+ * BoardOut
+ */
+export const zBoardOut = z.object({
+    x: z.number(),
+    y: z.number(),
+    width: z.number(),
+    height: z.number(),
+    frame: z.string().nullish(),
+    scale: z.number().nullish()
+});
+
+/**
  * Body_start_import_v1_projects__project__imports_post
  */
 export const zBodyStartImportV1ProjectsProjectImportsPost = z.object({
@@ -516,6 +528,17 @@ export const zComponentUpdateIn = z.object({
 });
 
 /**
+ * Confidence
+ *
+ * How far the value is from being measured.
+ */
+export const zConfidence = z.enum([
+    'high',
+    'medium',
+    'low'
+]);
+
+/**
  * ConflictSideOut
  */
 export const zConflictSideOut = z.object({
@@ -553,7 +576,8 @@ export const zConnectionOut = z.object({
     fromId: z.string(),
     toId: z.string(),
     intent: z.string(),
-    label: z.string()
+    label: z.string(),
+    folded: z.boolean().optional().default(false)
 });
 
 /**
@@ -642,6 +666,82 @@ export const zCreateProjectIn = z.object({
 });
 
 /**
+ * CustomFrame
+ */
+export const zCustomFrame = z.object({
+    width: z.number().gte(320).lte(20000),
+    height: z.number().gte(240).lte(20000)
+});
+
+/**
+ * DatasetKind
+ *
+ * The row shape a dataset holds (one file = one kind).
+ */
+export const zDatasetKind = z.enum([
+    'sla_terms',
+    'capacity_units',
+    'latency_hops',
+    'failure_rates',
+    'operational_burden',
+    'calibration_factors'
+]);
+
+/**
+ * DatasetStatus
+ *
+ * Whether a dataset is safe to show in a customer-visible result.
+ */
+export const zDatasetStatus = z.enum(['draft', 'reviewed']);
+
+/**
+ * DatasetDetailOut
+ *
+ * The dataset plus its rows. Row shape follows the dataset's ``kind``.
+ */
+export const zDatasetDetailOut = z.object({
+    name: z.string(),
+    provider: z.string(),
+    kind: zDatasetKind,
+    version: z.string(),
+    effectiveDate: z.iso.date(),
+    maxAgeDays: z.int(),
+    status: zDatasetStatus,
+    sourceUrl: z.string().nullish(),
+    license: z.string(),
+    confidence: zConfidence,
+    notes: z.string().nullish(),
+    checksum: z.string(),
+    rowCount: z.int(),
+    loadedAt: z.iso.datetime(),
+    ageDays: z.int(),
+    stale: z.boolean(),
+    rows: z.array(z.record(z.string(), z.unknown()))
+});
+
+/**
+ * DatasetOut
+ */
+export const zDatasetOut = z.object({
+    name: z.string(),
+    provider: z.string(),
+    kind: zDatasetKind,
+    version: z.string(),
+    effectiveDate: z.iso.date(),
+    maxAgeDays: z.int(),
+    status: zDatasetStatus,
+    sourceUrl: z.string().nullish(),
+    license: z.string(),
+    confidence: zConfidence,
+    notes: z.string().nullish(),
+    checksum: z.string(),
+    rowCount: z.int(),
+    loadedAt: z.iso.datetime(),
+    ageDays: z.int(),
+    stale: z.boolean()
+});
+
+/**
  * DevTokenIn
  */
 export const zDevTokenIn = z.object({
@@ -677,6 +777,38 @@ export const zCompileOut = z.object({
     ops: z.array(z.record(z.string(), z.unknown())),
     summary: zCompileSummaryOut,
     diagnostics: z.array(zDiagnosticOut)
+});
+
+/**
+ * DiagramIntentIn
+ */
+export const zDiagramIntentIn = z.object({
+    direction: z.enum(['LR', 'TB']).optional().default('LR'),
+    frame: z.union([
+        z.enum([
+            'none',
+            'slide-16x9',
+            'a4-landscape',
+            'a3-landscape'
+        ]),
+        zCustomFrame
+    ]).optional().default('none'),
+    assign: z.record(z.string(), z.string()).optional(),
+    mainPath: z.array(z.string()).max(50).optional(),
+    collapse: z.array(z.string()).max(500).optional(),
+    groupMode: z.enum(['stack', 'collapse']).optional().default('stack'),
+    hideHelpers: z.boolean().optional().default(false),
+    density: z.number().gte(0.5).lte(1).nullish()
+});
+
+/**
+ * CreateDraftIn
+ *
+ * Plan an arrangement. An empty intent is the default "Organize" (no model involved).
+ */
+export const zCreateDraftIn = z.object({
+    intent: zDiagramIntentIn.optional(),
+    viewId: z.string().max(64).optional().default('default')
 });
 
 /**
@@ -1183,6 +1315,16 @@ export const zKindOut = z.object({
 });
 
 /**
+ * KindDetailPageOut
+ *
+ * One page of complete kind documents for palette/inspector bootstrap.
+ */
+export const zKindDetailPageOut = z.object({
+    data: z.array(zKindOut),
+    nextCursor: z.string().nullable()
+});
+
+/**
  * KindSummaryOut
  *
  * Palette-sized payload: everything needed to draw a kind, nothing that bloats the list.
@@ -1214,6 +1356,44 @@ export const zKindSummaryOut = z.object({
 export const zKindPageOut = z.object({
     data: z.array(zKindSummaryOut),
     nextCursor: z.string().nullable()
+});
+
+/**
+ * LayoutBoardOut
+ */
+export const zLayoutBoardOut = z.object({
+    x: z.number(),
+    y: z.number(),
+    width: z.number(),
+    height: z.number(),
+    frame: z.string().nullable(),
+    scale: z.number().nullable()
+});
+
+/**
+ * LayoutDiagnosticOut
+ */
+export const zLayoutDiagnosticOut = z.object({
+    code: z.string(),
+    level: z.enum([
+        'info',
+        'warning',
+        'error'
+    ]),
+    message: z.string(),
+    componentId: z.string().nullable()
+});
+
+/**
+ * LayoutDiffOut
+ */
+export const zLayoutDiffOut = z.object({
+    moved: z.int(),
+    resized: z.int(),
+    collapsed: z.int(),
+    expanded: z.int(),
+    hiddenAdded: z.int(),
+    hiddenRemoved: z.int()
 });
 
 /**
@@ -1416,6 +1596,39 @@ export const zMcpSetupOut = z.object({
     scopes: z.array(zMcpScopeOut),
     defaultScopes: z.array(z.string()),
     clients: z.array(zMcpClientOut)
+});
+
+/**
+ * MetricsOut
+ */
+export const zMetricsOut = z.object({
+    width: z.number(),
+    height: z.number(),
+    aspect: z.number(),
+    overlaps: z.int(),
+    outsideParent: z.int(),
+    crossings: z.int(),
+    edgeLength: z.number(),
+    collapsed: z.int(),
+    hidden: z.int(),
+    readableZoom: z.number().nullable(),
+    fitsFrame: z.boolean().nullable()
+});
+
+/**
+ * DraftSummaryOut
+ */
+export const zDraftSummaryOut = z.object({
+    id: z.string(),
+    viewId: z.string(),
+    status: z.enum([
+        'draft',
+        'applied',
+        'reverted',
+        'discarded'
+    ]),
+    metrics: zMetricsOut,
+    createdAt: z.iso.datetime()
 });
 
 /**
@@ -1655,6 +1868,31 @@ export const zAddIn = z.object({
 });
 
 /**
+ * PreviewPointIn
+ */
+export const zPreviewPointIn = z.object({
+    x: z.number(),
+    y: z.number()
+});
+
+/**
+ * PreviewSizeIn
+ */
+export const zPreviewSizeIn = z.object({
+    width: z.number().gt(0).lte(100000),
+    height: z.number().gt(0).lte(100000)
+});
+
+/**
+ * PreviewNodeIn
+ */
+export const zPreviewNodeIn = z.object({
+    position: zPreviewPointIn,
+    size: zPreviewSizeIn,
+    collapsed: z.boolean().optional().default(false)
+});
+
+/**
  * Profile
  *
  * Resource profiles exposed to users (sizes are defined by the engine).
@@ -1863,6 +2101,26 @@ export const zRangeOut = z.object({
     expectedCents: z.int(),
     highCents: z.int(),
     byService: z.record(z.string(), zRangeServiceOut)
+});
+
+/**
+ * RectOut
+ */
+export const zRectOut = z.object({
+    x: z.number(),
+    y: z.number(),
+    width: z.number(),
+    height: z.number()
+});
+
+/**
+ * LayoutZoneOut
+ */
+export const zLayoutZoneOut = z.object({
+    key: z.string(),
+    title: z.string(),
+    parentId: z.string().nullable(),
+    rect: zRectOut
 });
 
 /**
@@ -2265,6 +2523,54 @@ export const zSizeOut = z.object({
 });
 
 /**
+ * PlannedNodeOut
+ */
+export const zPlannedNodeOut = z.object({
+    position: zPointOut,
+    size: zSizeOut,
+    collapsed: z.boolean(),
+    box: zRectOut
+});
+
+/**
+ * PlanOut
+ */
+export const zPlanOut = z.object({
+    nodes: z.record(z.string(), zPlannedNodeOut),
+    hidden: z.array(z.string()),
+    zones: z.array(zLayoutZoneOut),
+    board: zLayoutBoardOut,
+    metrics: zMetricsOut,
+    density: z.number(),
+    steps: z.array(z.string()),
+    diagnostics: z.array(zLayoutDiagnosticOut)
+});
+
+/**
+ * DraftOut
+ */
+export const zDraftOut = z.object({
+    id: z.string(),
+    architectureId: z.string(),
+    viewId: z.string(),
+    status: z.enum([
+        'draft',
+        'applied',
+        'reverted',
+        'discarded'
+    ]),
+    stale: z.boolean(),
+    baseLayoutRevision: z.int(),
+    baseGraphRevision: z.int(),
+    appliedLayoutRevision: z.int().nullable(),
+    intent: zDiagramIntentIn,
+    plan: zPlanOut,
+    diff: zLayoutDiffOut,
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime()
+});
+
+/**
  * SourceIn
  *
  * Which adapter produced the change set. ``component`` decides the authority (WH5).
@@ -2280,6 +2586,19 @@ export const zSourceIn = z.object({
     version: z.string().max(64).nullish(),
     ref: z.string().max(256).nullish()
 });
+
+/**
+ * SourceKind
+ *
+ * What a cited source is. Only a ``repo`` contributes code; the rest are links.
+ */
+export const zSourceKind = z.enum([
+    'repo',
+    'blog',
+    'doc',
+    'diagram',
+    'pattern'
+]);
 
 /**
  * SourceOut
@@ -2444,6 +2763,93 @@ export const zSyncSettingsIn = z.object({
     autoPush: z.boolean().nullish(),
     autoApply: z.boolean().nullish(),
     managedPath: z.string().min(1).max(500).nullish()
+});
+
+/**
+ * TemplateCategory
+ */
+export const zTemplateCategory = z.enum([
+    'containers',
+    'serverless',
+    'web',
+    'data',
+    'ai',
+    'networking',
+    'security'
+]);
+
+/**
+ * TemplateProposalIn
+ */
+export const zTemplateProposalIn = z.object({
+    template: z.string().min(3).max(64)
+});
+
+/**
+ * TemplateProposalOut
+ */
+export const zTemplateProposalOut = z.object({
+    proposalId: z.string(),
+    changeSetId: z.string(),
+    status: z.string(),
+    template: z.string(),
+    version: z.string()
+});
+
+/**
+ * TemplateSourceOut
+ */
+export const zTemplateSourceOut = z.object({
+    kind: zSourceKind,
+    title: z.string(),
+    url: z.string(),
+    repo: z.string().nullish(),
+    path: z.string().nullish(),
+    commitSha: z.string().nullish(),
+    license: z.string().nullish(),
+    summary: z.string().nullish()
+});
+
+/**
+ * TemplateDetailOut
+ */
+export const zTemplateDetailOut = z.object({
+    slug: z.string(),
+    title: z.string(),
+    summary: z.string(),
+    category: zTemplateCategory,
+    tags: z.array(z.string()),
+    version: z.string(),
+    regionDefault: z.string(),
+    componentCount: z.int(),
+    monthlyCents: z.int().nullish(),
+    findings: z.record(z.string(), z.int()),
+    coverage: z.number().nullish(),
+    sources: z.array(zTemplateSourceOut),
+    description: z.string(),
+    useCases: z.array(z.string()),
+    wellArchitected: z.record(z.string(), z.string()),
+    ops: z.array(z.record(z.string(), z.unknown())),
+    files: z.record(z.string(), z.string()),
+    evidence: z.record(z.string(), z.unknown())
+});
+
+/**
+ * TemplateSummaryOut
+ */
+export const zTemplateSummaryOut = z.object({
+    slug: z.string(),
+    title: z.string(),
+    summary: z.string(),
+    category: zTemplateCategory,
+    tags: z.array(z.string()),
+    version: z.string(),
+    regionDefault: z.string(),
+    componentCount: z.int(),
+    monthlyCents: z.int().nullish(),
+    findings: z.record(z.string(), z.int()),
+    coverage: z.number().nullish(),
+    sources: z.array(zTemplateSourceOut)
 });
 
 /**
@@ -3036,24 +3442,6 @@ export const zViewDiagnosticOut = z.object({
 });
 
 /**
- * ViewOut
- */
-export const zViewOut = z.object({
-    schemaVersion: z.string().optional().default('2026-11-30'),
-    architectureId: z.string(),
-    viewId: z.string(),
-    revision: z.int(),
-    layoutMode: z.enum(['auto', 'stored']).optional().default('auto'),
-    layoutRevision: z.int().optional().default(0),
-    layoutHash: z.string().nullish(),
-    bounds: z.record(z.string(), z.number()).optional(),
-    components: z.array(zDynamicComponentOut),
-    connections: z.array(zConnectionOut),
-    viewport: z.record(z.string(), z.unknown()),
-    diagnostics: z.array(zViewDiagnosticOut).optional()
-});
-
-/**
  * Viewport
  */
 export const zViewport = z.object({
@@ -3076,6 +3464,8 @@ export const zLayoutOut = z.object({
     nodes: z.record(z.string(), zNodeLayout),
     edges: z.record(z.string(), zEdgeLayout),
     hidden: z.array(z.string()),
+    zones: z.array(z.record(z.string(), z.unknown())).optional(),
+    board: z.record(z.string(), z.unknown()).nullish(),
     updatedAt: z.iso.datetime()
 });
 
@@ -3089,7 +3479,9 @@ export const zPutLayoutIn = z.object({
     viewport: zViewport.nullish(),
     nodes: z.record(z.string(), zNodeLayout).nullish(),
     edges: z.record(z.string(), zEdgeLayout).nullish(),
-    hidden: z.array(z.string()).max(10000).nullish()
+    hidden: z.array(z.string()).max(10000).nullish(),
+    zones: z.array(z.record(z.string(), z.unknown())).max(500).nullish(),
+    board: z.record(z.string(), z.unknown()).nullish()
 });
 
 /**
@@ -3225,6 +3617,51 @@ export const zWsTicketOut = z.object({
     architectureId: z.string(),
     expiresAt: z.string(),
     ttlSeconds: z.int()
+});
+
+/**
+ * ZoneOut
+ */
+export const zZoneOut = z.object({
+    key: z.string(),
+    title: z.string(),
+    parentId: z.string().nullish(),
+    rect: zRectOut
+});
+
+/**
+ * ViewOut
+ */
+export const zViewOut = z.object({
+    schemaVersion: z.string().optional().default('2026-11-30'),
+    architectureId: z.string(),
+    viewId: z.string(),
+    revision: z.int(),
+    layoutMode: z.enum(['auto', 'stored']).optional().default('auto'),
+    layoutRevision: z.int().optional().default(0),
+    layoutHash: z.string().nullish(),
+    bounds: z.record(z.string(), z.number()).optional(),
+    components: z.array(zDynamicComponentOut),
+    connections: z.array(zConnectionOut),
+    viewport: z.record(z.string(), z.unknown()),
+    diagnostics: z.array(zViewDiagnosticOut).optional(),
+    zones: z.array(zZoneOut).optional(),
+    board: zBoardOut.nullish(),
+    hidden: z.array(z.string()).optional(),
+    folded: z.array(z.string()).optional()
+});
+
+/**
+ * ViewPreviewIn
+ *
+ * A layout to draw over the stored one (a layout draft's plan). Nothing is stored.
+ */
+export const zViewPreviewIn = z.object({
+    viewId: z.string().max(64).optional().default('default'),
+    nodes: z.record(z.string(), zPreviewNodeIn).optional(),
+    hidden: z.array(z.string()).max(5000).optional(),
+    zones: z.array(zZoneOut).max(500).optional(),
+    board: zBoardOut.nullish()
 });
 
 /**
@@ -3929,6 +4366,21 @@ export const zListKindsV1CatalogKindsGetQuery = z.object({
  * Successful Response
  */
 export const zListKindsV1CatalogKindsGetResponse = zKindPageOut;
+
+export const zListKindDetailsV1CatalogKindsDetailsGetQuery = z.object({
+    provider: z.string().max(16).optional().default('aws'),
+    category: z.string().max(64).nullish(),
+    canonical: z.string().max(64).nullish(),
+    shape: zResourceShape.nullish(),
+    q: z.string().max(100).nullish(),
+    limit: z.int().gte(1).lte(500).optional().default(100),
+    cursor: z.string().nullish()
+});
+
+/**
+ * Successful Response
+ */
+export const zListKindDetailsV1CatalogKindsDetailsGetResponse = zKindDetailPageOut;
 
 export const zGetKindV1CatalogKindsTypeKeyGetPath = z.object({
     type_key: z.string()
@@ -4687,6 +5139,117 @@ export const zApplyCostScenarioV1ArchitecturesArchitectureCostScenarioApplyPostP
  */
 export const zApplyCostScenarioV1ArchitecturesArchitectureCostScenarioApplyPostResponse = zApplyScenarioOut;
 
+/**
+ * Response List Datasets V1 Reference Datasets Get
+ *
+ * Successful Response
+ */
+export const zListDatasetsV1ReferenceDatasetsGetResponse = z.array(zDatasetOut);
+
+export const zGetDatasetV1ReferenceDatasetsNameGetPath = z.object({
+    name: z.string()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetDatasetV1ReferenceDatasetsNameGetResponse = zDatasetDetailOut;
+
+export const zListTemplatesV1TemplatesGetQuery = z.object({
+    q: z.string().max(200).nullish(),
+    category: zTemplateCategory.nullish(),
+    limit: z.int().gte(1).lte(100).optional().default(50)
+});
+
+/**
+ * Response List Templates V1 Templates Get
+ *
+ * Successful Response
+ */
+export const zListTemplatesV1TemplatesGetResponse = z.array(zTemplateSummaryOut);
+
+export const zGetTemplateV1TemplatesSlugGetPath = z.object({
+    slug: z.string()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetTemplateV1TemplatesSlugGetResponse = zTemplateDetailOut;
+
+export const zProposeTemplateV1ArchitecturesArchitectureTemplateProposalsPostBody = zTemplateProposalIn;
+
+export const zProposeTemplateV1ArchitecturesArchitectureTemplateProposalsPostPath = z.object({
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zProposeTemplateV1ArchitecturesArchitectureTemplateProposalsPostResponse = zTemplateProposalOut;
+
+export const zListDraftsV1ArchitecturesArchitectureLayoutDraftsGetPath = z.object({
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Response List Drafts V1 Architectures  Architecture  Layout Drafts Get
+ *
+ * Successful Response
+ */
+export const zListDraftsV1ArchitecturesArchitectureLayoutDraftsGetResponse = z.array(zDraftSummaryOut);
+
+export const zCreateDraftV1ArchitecturesArchitectureLayoutDraftsPostBody = zCreateDraftIn;
+
+export const zCreateDraftV1ArchitecturesArchitectureLayoutDraftsPostPath = z.object({
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zCreateDraftV1ArchitecturesArchitectureLayoutDraftsPostResponse = zDraftOut;
+
+export const zGetDraftV1ArchitecturesArchitectureLayoutDraftsDraftGetPath = z.object({
+    draft: z.string(),
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zGetDraftV1ArchitecturesArchitectureLayoutDraftsDraftGetResponse = zDraftOut;
+
+export const zApplyDraftV1ArchitecturesArchitectureLayoutDraftsDraftApplyPostPath = z.object({
+    draft: z.string(),
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zApplyDraftV1ArchitecturesArchitectureLayoutDraftsDraftApplyPostResponse = zDraftOut;
+
+export const zRevertDraftV1ArchitecturesArchitectureLayoutDraftsDraftRevertPostPath = z.object({
+    draft: z.string(),
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zRevertDraftV1ArchitecturesArchitectureLayoutDraftsDraftRevertPostResponse = zDraftOut;
+
+export const zDiscardDraftV1ArchitecturesArchitectureLayoutDraftsDraftDiscardPostPath = z.object({
+    draft: z.string(),
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zDiscardDraftV1ArchitecturesArchitectureLayoutDraftsDraftDiscardPostResponse = zDraftOut;
+
 export const zProjectSyncHealthV1ProjectsProjectSyncHealthGetPath = z.object({
     project: z.string().min(1).max(64)
 });
@@ -5047,13 +5610,25 @@ export const zGetViewV1ArchitecturesArchitectureViewGetPath = z.object({
 
 export const zGetViewV1ArchitecturesArchitectureViewGetQuery = z.object({
     view: z.string().max(64).optional().default('default'),
-    layout: z.enum(['auto', 'stored']).optional().default('auto')
+    layout: z.enum(['auto', 'stored']).optional().default('auto'),
+    reveal: z.boolean().optional().default(false)
 });
 
 /**
  * Successful Response
  */
 export const zGetViewV1ArchitecturesArchitectureViewGetResponse = zViewOut;
+
+export const zPreviewViewV1ArchitecturesArchitectureViewPreviewPostBody = zViewPreviewIn;
+
+export const zPreviewViewV1ArchitecturesArchitectureViewPreviewPostPath = z.object({
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zPreviewViewV1ArchitecturesArchitectureViewPreviewPostResponse = zViewOut;
 
 export const zGetFormSchemaV1ArchitecturesArchitectureViewKindsKindGetPath = z.object({
     kind: z.string().min(1).max(128),

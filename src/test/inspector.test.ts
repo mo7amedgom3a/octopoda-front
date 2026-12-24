@@ -20,11 +20,15 @@ const form = {
       environment: { type: 'array', items: { type: 'object' }, 'x-tf-block': 'list' },
       tags_all: { type: 'object' },
       vpc_id: { type: 'string' },
+      description: { type: 'string' },
+      endpoint_mode: { type: 'string' },
     },
   },
   fields: {
     memory_size: { label: 'Memory (MB)', widget: 'number', min: 128, max: 10240 },
     runtime: { label: 'Runtime' },
+    description: { label: 'Description', widget: 'textarea' },
+    endpoint_mode: { label: 'Endpoint mode', widget: 'select', options: ['public', 'private'] },
   },
   fieldOrder: ['runtime', 'memory_size', 'environment'],
 }
@@ -50,6 +54,11 @@ describe('inspector form model', () => {
     expect(by('memory_size')).toMatchObject({ widget: 'number', label: 'Memory (MB)', min: 128 })
     expect(by('publish').widget).toBe('switch')
     expect(by('architectures').widget).toBe('tags')
+    expect(by('description').widget).toBe('textarea')
+    expect(by('endpoint_mode')).toMatchObject({
+      widget: 'select',
+      options: ['public', 'private'],
+    })
     expect(fields.find((f) => f.key === 'tags_all')).toBeUndefined()
   })
 

@@ -16,6 +16,8 @@ import { useGraphStore } from '@/stores/graph'
 import { setAgentChatBusy, setAgentChatVisible } from '@/services/own-proposals'
 
 import { agentSessionQuery, agentsQuery } from '../api/queries'
+import { takeAgentAsks } from '@/shared/lib/agent-commands'
+
 import { useCancelAgentRun, useSendAgentMessage, useStartAgentSession } from '../api/mutations'
 import { agentNames } from '../lib/labels'
 import { forgetLastSession, rememberLastSession } from '../lib/session-storage'
@@ -218,8 +220,18 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
     if (!text || !canUse || running || waiting || starting || send.isPending) return
     const chosen = pickedAgent
     const context = chosen === 'reviewer' && proposalId ? { proposalId } : undefined
-    setSendError(null)
     setDraft('')
+    const sent = await sendTurn(text, chosen, context)
+    if (!sent) setDraft(text)
+  }
+
+  /** Send one turn (creating the chat on the first one). Returns false when it failed. */
+  async function sendTurn(
+    text: string,
+    chosen: string,
+    context?: Record<string, unknown>,
+  ): Promise<boolean> {
+    setSendError(null)
     let localId: string | null = null
     try {
       setStarting(true)
@@ -240,15 +252,28 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
         localId,
       })
       inputRef.current?.focus()
+      return true
     } catch (error) {
       if (localId) useAgentStore.getState().failSend(localId)
-      setDraft(text)
       setSendError(messageFor(error))
       if (isApiError(error) && error.code === 'OCTO_AGENT_409_RUN_ACTIVE') void detail.refetch()
+      return false
     } finally {
       setStarting(false)
     }
   }
+
+  // "Organize with AI" (and other canvas asks) arrive here once the chat is on screen.
+  const sendTurnRef = useRef(sendTurn)
+  sendTurnRef.current = sendTurn
+  const busy = !canUse || running || waiting || starting || send.isPending
+  useEffect(() => {
+    if (busy) return
+    return takeAgentAsks(arcId, (ask) => {
+      setAgent(ask.agent)
+      void sendTurnRef.current(ask.text, ask.agent, ask.context)
+    })
+  }, [arcId, busy])
 
   function onDraftChange(value: string) {
     setDraft(value)

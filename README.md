@@ -25,8 +25,8 @@ latest estimate folded per component), so `GET /view` stays unchanged.
 
 ```bash
 pnpm install
-cp .env.example .env.local     # VITE_API_URL=http://localhost:8000
-pnpm dev                       # http://localhost:5173 (backend: docker compose up in octopoda-backend)
+cp .env.example .env.local     # VITE_API_URL=http://localhost:8400
+pnpm dev                       # http://localhost:5180 (backend: docker compose up in octopoda-backend)
 ```
 
 | Script | |

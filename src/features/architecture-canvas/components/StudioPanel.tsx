@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, MousePointerClick } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 
 import { EmptyState } from '@/components/feedback'
 import { ComponentRecord } from '@/features/component-record'
+import { onAgentAsk } from '@/shared/lib/agent-commands'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 import { useDisplayGraph, useGraphStore } from '@/stores/graph'
 
@@ -33,6 +34,14 @@ export function StudioPanel({
     setWasReviewing(reviewing)
     if (reviewing) setTab('proposals')
   }
+  // A request for the agent from the canvas ("Organize with AI") opens the Agent tab.
+  useEffect(
+    () =>
+      onAgentAsk((ask) => {
+        if (ask.arcId === arcId && agent) setTab('agent')
+      }),
+    [arcId, agent],
+  )
   const focusId = useGraphStore((s) => s.selection.focusId)
   const count = useGraphStore((s) => s.selection.ids.length)
   const graph = useDisplayGraph()

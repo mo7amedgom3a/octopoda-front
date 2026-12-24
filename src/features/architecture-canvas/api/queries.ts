@@ -19,14 +19,18 @@ export const architectureQuery = (arcId: string) =>
       ),
   })
 
-/** The canvas document (geometry is the backend's). Refetched on `graph.patched` / `layout.changed`. */
-export const viewQuery = (arcId: string) =>
+/**
+ * The canvas document (geometry is the backend's). Refetched on `graph.patched` / `layout.changed`.
+ * `reveal` draws what an organized layout hides or collapses (nothing is changed).
+ */
+export const viewQuery = (arcId: string, reveal = false) =>
   queryOptions({
-    queryKey: keys.view(arcId),
+    queryKey: reveal ? ([...keys.view(arcId), 'reveal'] as const) : keys.view(arcId),
     queryFn: () =>
       unwrap(
         getViewV1ArchitecturesArchitectureViewGet({
           path: { architecture: arcId },
+          query: reveal ? { reveal: true } : undefined,
           throwOnError: true,
         }),
       ),

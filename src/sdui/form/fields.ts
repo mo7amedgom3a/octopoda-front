@@ -11,7 +11,7 @@
  */
 import { z } from 'zod'
 
-export type Widget = 'text' | 'number' | 'select' | 'switch' | 'tags' | 'multi' | 'json'
+export type Widget = 'text' | 'textarea' | 'number' | 'select' | 'switch' | 'tags' | 'multi' | 'json'
 
 export interface FieldSpec {
   key: string
@@ -76,7 +76,11 @@ function widgetFor(prop: JsonSchemaProp | undefined, hint: FieldHint | undefined
   if (prop['x-tf-block'] || type === 'object') return 'json'
   if (type === 'boolean') return 'switch'
   if (type === 'number' || type === 'integer') return 'number'
-  if (type === 'string') return prop.enum ? 'select' : 'text'
+  if (type === 'string') {
+    if (hint?.widget === 'textarea') return 'textarea'
+    if (hint?.widget === 'select' && hint.options?.length) return 'select'
+    return prop.enum || hint?.options?.length ? 'select' : 'text'
+  }
   if (type === 'array') {
     const item = prop.items
     const itemType = Array.isArray(item?.type) ? item.type[0] : item?.type
@@ -159,6 +163,7 @@ export function formSchema(fields: FieldSpec[]) {
         shape[f.key] = z.boolean().nullable().optional()
         break
       case 'select':
+      case 'textarea':
         shape[f.key] = z.string().nullable().optional()
         break
       case 'tags':

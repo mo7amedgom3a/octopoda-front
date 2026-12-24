@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Background, BackgroundVariant, Controls, ReactFlow } from '@xyflow/react'
+import { Background, BackgroundVariant, ConnectionMode, Controls, ReactFlow } from '@xyflow/react'
 import { Eye, X } from 'lucide-react'
 import { type ReactNode, useMemo } from 'react'
 
@@ -99,6 +99,7 @@ function GhostFlow({
   return (
     <div className="absolute inset-0" data-testid="ghost-canvas">
       <ReactFlow<CanvasNode, CanvasEdge>
+        connectionMode={ConnectionMode.Loose}
         defaultNodes={nodes}
         defaultEdges={edges}
         nodeTypes={nodeTypes}

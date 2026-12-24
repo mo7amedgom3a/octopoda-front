@@ -2,6 +2,9 @@ import { create } from 'zustand'
 
 import type { DropState } from './model'
 
+/** How long an acknowledged override may disagree with the view before the view wins. */
+export const OVERRIDE_TTL_MS = 10_000
+
 interface Override {
   x: number
   y: number
@@ -24,8 +27,12 @@ interface CanvasUi {
   override: (id: string, at: { x: number; y: number }) => void
   ack: (id: string, renameTo?: string) => void
   forget: (id: string) => void
-  /** Drop overrides the server has acknowledged before this view was fetched. */
-  prune: (viewFetchedAt: number) => void
+  /**
+   * Drop acknowledged overrides the view now agrees with. A view fetched before the server applied
+   * the move still has the old spot, so time alone would snap the node back; an override the view
+   * never matches goes after `OVERRIDE_TTL_MS`.
+   */
+  prune: (drawn: ReadonlyMap<string, { x: number; y: number }>, viewFetchedAt: number) => void
 }
 
 export const useCanvasUi = create<CanvasUi>((set) => ({
@@ -65,9 +72,14 @@ export const useCanvasUi = create<CanvasUi>((set) => ({
       overrides.delete(id)
       return { overrides }
     }),
-  prune: (viewFetchedAt) =>
+  prune: (drawn, viewFetchedAt) =>
     set((s) => {
-      const stale = [...s.overrides].filter(([, o]) => o.ackAt != null && o.ackAt < viewFetchedAt)
+      const stale = [...s.overrides].filter(([id, o]) => {
+        if (o.ackAt == null || o.ackAt >= viewFetchedAt) return false
+        const at = drawn.get(id)
+        const agrees = at != null && Math.abs(at.x - o.x) <= 2 && Math.abs(at.y - o.y) <= 2
+        return agrees || viewFetchedAt - o.ackAt > OVERRIDE_TTL_MS
+      })
       if (stale.length === 0) return s
       const overrides = new Map(s.overrides)
       for (const [id] of stale) overrides.delete(id)

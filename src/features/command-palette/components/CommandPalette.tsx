@@ -1,6 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import {
+  LayoutTemplate,
   Bot,
   Box,
   FileCode2,
@@ -19,6 +20,7 @@ import { useHotkeys } from 'react-hotkeys-hook'
 import { toast } from 'sonner'
 
 import { proposalsQuery } from '@/features/proposals'
+import { templatesQuery } from '@/features/templates'
 import { architecturesQuery, projectsQuery } from '@/features/workspace'
 import { useStartScan, useVersions } from '@/features/evidence'
 import { errorMessage } from '@/components/feedback'
@@ -85,6 +87,7 @@ function PaletteBody({ close }: { close: () => void }) {
   const architectures = useQueries({
     queries: live.map((project) => architecturesQuery(project.id)),
   })
+  const templates = useQuery(templatesQuery())
 
   const run = (action: () => void) => {
     close()
@@ -141,6 +144,28 @@ function PaletteBody({ close }: { close: () => void }) {
             >
               <FolderKanban aria-hidden />
               <span className="truncate">{project.name}</span>
+            </CommandItem>
+          ))}
+        </CommandGroup>
+        <CommandGroup heading="Templates">
+          <CommandItem
+            value="template gallery start from a template"
+            onSelect={() => run(() => void navigate({ to: '/templates' }))}
+          >
+            <LayoutTemplate aria-hidden />
+            <span>Start from a template…</span>
+          </CommandItem>
+          {(templates.data ?? []).map((t) => (
+            <CommandItem
+              key={t.slug}
+              value={`template ${t.title} ${t.slug} ${t.category} ${t.tags.join(' ')}`}
+              onSelect={() =>
+                run(() => void navigate({ to: '/templates/$slug', params: { slug: t.slug } }))
+              }
+            >
+              <LayoutTemplate aria-hidden />
+              <span className="truncate">{t.title}</span>
+              <span className="text-ink-4 truncate text-xs">{t.category}</span>
             </CommandItem>
           ))}
         </CommandGroup>

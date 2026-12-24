@@ -198,3 +198,89 @@ describe('buildFlow', () => {
     expect(toLayoutPosition(m, null, { x: 10.4, y: 300 })).toEqual({ x: 10, y: 300 })
   })
 })
+
+describe('organized layouts', () => {
+  const organized = {
+    ...view,
+    // The view folded `fn` away: its subnet is collapsed.
+    components: [
+      comp('q', 'aws_sqs_queue', null, ui(0, 0, 200, 72)),
+      comp('sub', 'aws_subnet', 'vpc', { ...ui(248, 48, 280, 40, true), collapsed: true }, true),
+      comp('vpc', 'aws_vpc', null, ui(224, 0, 360, 252, true), true),
+    ],
+    connections: [
+      { id: 'e1', fromId: 'q', toId: 'sub', intent: 'triggers', label: 'triggers', folded: true },
+    ],
+    folded: ['fn'],
+    hidden: [],
+    zones: [
+      {
+        key: 'edge',
+        title: 'Edge',
+        parentId: null,
+        rect: { x: -10, y: -10, width: 220, height: 100 },
+      },
+      {
+        key: 'private',
+        title: 'Private',
+        parentId: 'vpc',
+        rect: { x: 240, y: 40, width: 300, height: 200 },
+      },
+      { key: 'data', title: 'Data', parentId: 'gone', rect: { x: 0, y: 0, width: 10, height: 10 } },
+    ],
+    board: { x: -20, y: -20, width: 640, height: 360, frame: 'slide-16x9', scale: 3 },
+  } as unknown as ViewOut
+
+  it('draws zone bands under their level and the board behind everything', () => {
+    const m = buildFlow({ view: organized, display: null, catalog, overrides: new Map() })
+    const board = m.decor.find((d) => d.type === 'board')!
+    expect(board.zIndex).toBeLessThan(0)
+    expect(board.selectable).toBe(false)
+    const root = m.decor.find((d) => d.type === 'zone' && !d.parentId)!
+    expect(root.position).toEqual({ x: -10, y: -10 })
+    const nested = m.decor.find((d) => d.parentId === 'vpc')!
+    expect(nested.position).toEqual({ x: 240 - 224, y: 40 })
+    // between the VPC (z 0) and its children (z 2): never over the subnets
+    const sub = m.nodes.find((n) => n.id === 'sub')!
+    expect(nested.zIndex).toBeGreaterThan(m.nodes.find((n) => n.id === 'vpc')!.zIndex!)
+    expect(nested.zIndex).toBeLessThan(sub.zIndex!)
+    expect(m.decor.some((d) => d.parentId === 'gone')).toBe(false) // its level is folded away
+    expect(m.nodes.some((n) => n.id.startsWith('decor:'))).toBe(false)
+  })
+
+  it('does not draw folded components as pending additions and marks folded edges', () => {
+    const graph = toGraphData({
+      architectureId: 'arc_1',
+      revision: 1,
+      components: [],
+      connections: [],
+    })
+    const add = (id: string, k: string, parentId: string | null) => ({
+      id,
+      handle: id,
+      name: id,
+      kind: k,
+      parentId,
+    })
+    const display = {
+      ...graph,
+      components: Object.fromEntries(
+        [
+          add('vpc', 'aws_vpc', null),
+          add('sub', 'aws_subnet', 'vpc'),
+          add('fn', 'aws_lambda_function', 'sub'),
+          add('q', 'aws_sqs_queue', null),
+        ].map((c) => [c.id, c]),
+      ),
+      connections: { e1: { id: 'e1', fromId: 'q', toId: 'fn', intent: 'triggers' } },
+    } as unknown as typeof graph
+    const m = buildFlow({ view: organized, display, catalog, overrides: new Map() })
+    expect(m.nodes.find((n) => n.id === 'fn')).toBeUndefined()
+    const sub = m.nodes.find((n) => n.id === 'sub')!
+    expect(sub.data.collapsed).toBe(true)
+    expect(sub.data.folded).toBe(1)
+    expect(m.edges).toHaveLength(1)
+    expect(m.edges[0]!).toMatchObject({ source: 'q', target: 'sub', deletable: false })
+    expect(m.edges[0]!.data?.folded).toBe(true)
+  })
+})

@@ -12,6 +12,8 @@ import { agentName } from '../lib/labels'
 import { isSandboxTool, toolState } from '../lib/stream'
 import { type AgentInterrupt, parseInterrupt } from '../schemas/events'
 import type { LiveRun as LiveRunModel, PendingTurn, ToolPart } from '../types'
+import { layoutDraftOf } from '../lib/layout-draft'
+import { LayoutDraftCard } from './LayoutDraftCard'
 import { AgentProposalCard } from './ProposalCard'
 import { InterruptCard } from './InterruptCard'
 import { LiveRun } from './LiveRun'
@@ -104,6 +106,7 @@ function AssistantTurn({
   // A reload has no live run: the transcript's run row says it is still waiting, and the message
   // carries the pending interrupt. Once the run moves on, the card is stale and disappears.
   const interrupt = run?.status === 'interrupted' ? interruptOf(message) : null
+  const layout = message.runId && message.runId === run?.id ? layoutDraftOf(run.report) : null
   return (
     <div className="space-y-2">
       <p className="text-2xs text-ink-4 flex items-center gap-1.5">
@@ -115,6 +118,7 @@ function AssistantTurn({
       {interrupt && message.runId && message.runId === run?.id && (
         <InterruptCard runId={message.runId} sessionId={run.sessionId} interrupt={interrupt} />
       )}
+      {layout && <LayoutDraftCard report={layout} />}
       {message.proposalId && (
         <AgentProposalCard arcId={arcId} proposalId={message.proposalId} report={run?.report} />
       )}

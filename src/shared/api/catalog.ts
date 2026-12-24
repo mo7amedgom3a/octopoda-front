@@ -1,32 +1,29 @@
 import { queryOptions } from '@tanstack/react-query'
 
 import { keys } from './keys'
-import {
-  getKindV1CatalogKindsTypeKeyGet,
-  type KindOut,
-  listKindsV1CatalogKindsGet,
-  unwrap,
-} from './sdk'
+import { type KindOut, listKindDetailsV1CatalogKindsDetailsGet, unwrap } from './sdk'
 
 /**
- * Every kind with its placement and connection rules. The list endpoint has no rules, so fetch each
- * kind's detail (the catalog is small and changes only with a backend release).
+ * Every kind with its placement and connection rules. The detail endpoint avoids one request per
+ * kind; follow its cursor so a catalog larger than one page is never silently truncated.
  */
 export const catalogQuery = () =>
   queryOptions({
     queryKey: keys.catalogKinds(),
     queryFn: async (): Promise<Map<string, KindOut>> => {
-      const page = await unwrap(
-        listKindsV1CatalogKindsGet({ query: { limit: 200 }, throwOnError: true }),
-      )
-      const details = await Promise.all(
-        page.data.map((k) =>
-          unwrap(
-            getKindV1CatalogKindsTypeKeyGet({ path: { type_key: k.typeKey }, throwOnError: true }),
-          ),
-        ),
-      )
-      return new Map(details.map((k) => [k.typeKey, k]))
+      const kinds = new Map<string, KindOut>()
+      let cursor: string | undefined
+      do {
+        const page = await unwrap(
+          listKindDetailsV1CatalogKindsDetailsGet({
+            query: { limit: 500, cursor },
+            throwOnError: true,
+          }),
+        )
+        for (const kind of page.data) kinds.set(kind.typeKey, kind)
+        cursor = page.nextCursor ?? undefined
+      } while (cursor)
+      return kinds
     },
     staleTime: Infinity,
     gcTime: Infinity,

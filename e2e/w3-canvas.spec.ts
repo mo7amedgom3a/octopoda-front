@@ -72,11 +72,11 @@ test('W3: design on the canvas', async ({ browser, request }) => {
   const q = page.locator(`.react-flow__node[data-id="${queue}"]`)
   const fn = page.locator(`.react-flow__node[data-id="${lambda}"]`)
   await q.hover()
-  const from = (await q.locator('.react-flow__handle.source').boundingBox())!
+  const from = (await q.locator('.react-flow__handle[data-handleid="right"]').boundingBox())!
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
   await page.mouse.down()
   await fn.hover()
-  const to = (await fn.locator('.react-flow__handle.target').boundingBox())!
+  const to = (await fn.locator('.react-flow__handle[data-handleid="left"]').boundingBox())!
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 })
   await page.mouse.up()
   const picker = page.getByRole('dialog', { name: 'Choose how they connect' })
@@ -141,6 +141,45 @@ test('W3: design on the canvas', async ({ browser, request }) => {
     .toBe(true)
   expect((await graphOf(page)).revision).toBe(revBefore)
   await page.waitForTimeout(500)
+
+  // 4c · A nested node can't be dragged out of its container: the Lambda stays in its subnet.
+  const fnBox = await nodeBox(page, lambda)
+  await page.mouse.move(fnBox.x + 30, fnBox.y + fnBox.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(canvas.x + 20, canvas.y + 20, { steps: 12 })
+  await page.mouse.up()
+  await page.waitForTimeout(800)
+  expect(parent(lambda)).toBe(subnet)
+  const inside = async () => {
+    const s = await nodeBox(page, subnet)
+    const f = await nodeBox(page, lambda)
+    return (
+      f.x >= s.x - 1 &&
+      f.y >= s.y - 1 &&
+      f.x + f.width <= s.x + s.width + 1 &&
+      f.y + f.height <= s.y + s.height + 1
+    )
+  }
+  expect(await inside()).toBe(true)
+
+  // 4d · Dropping a node on another one doesn't stack them: it lands on the nearest free spot.
+  const second = await addAndWait(page, 'aws_sqs_queue', { x: vpcNow.x - 260, y: vpcNow.y + 400 })
+  const [a, b] = [await nodeBox(page, queue), await nodeBox(page, second)]
+  await page.mouse.move(b.x + 30, b.y + b.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(a.x + 40, a.y + a.height / 2, { steps: 12 })
+  await page.mouse.up()
+  await expect
+    .poll(async () => {
+      const [x, y] = [await nodeBox(page, queue), await nodeBox(page, second)]
+      return !(
+        x.x + x.width <= y.x ||
+        y.x + y.width <= x.x ||
+        x.y + x.height <= y.y ||
+        y.y + y.height <= x.y
+      )
+    })
+    .toBe(false)
 
   await page.locator('.react-flow__pane').click({ position: { x: 5, y: 5 } })
   await page.screenshot({ path: test.info().outputPath('w3-canvas.png') })

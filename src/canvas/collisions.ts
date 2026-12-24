@@ -39,3 +39,21 @@ export function assertNoOverlap(rects: readonly Rect[]): string[] {
 export function offsetRect(rect: Rect, x: number, y: number): Rect {
   return { ...rect, x: rect.x + x, y: rect.y + y }
 }
+
+export type Side = 'top' | 'right' | 'bottom' | 'left'
+/** Where a node's connection handles sit. */
+export const SIDES: readonly Side[] = ['top', 'right', 'bottom', 'left']
+
+const OPPOSITE: Record<Side, Side> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }
+
+/** The sides of `from` and `to` that face each other. */
+export function sidesFor(from: Rect, to: Rect): { source: Side; target: Side } {
+  const dx = to.x + to.width / 2 - (from.x + from.width / 2)
+  const dy = to.y + to.height / 2 - (from.y + from.height / 2)
+  // Compare against the combined sizes so wide nodes side by side still use left/right.
+  const horizontal =
+    Math.abs(dx) / Math.max(1, from.width + to.width) >=
+    Math.abs(dy) / Math.max(1, from.height + to.height)
+  const source: Side = horizontal ? (dx >= 0 ? 'right' : 'left') : dy >= 0 ? 'bottom' : 'top'
+  return { source, target: OPPOSITE[source] }
+}

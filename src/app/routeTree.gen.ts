@@ -18,6 +18,8 @@ import { Route as ArchitecturesIndexRouteImport } from './../routes/architecture
 import { Route as ArchitecturesArchitectureIdRouteRouteImport } from './../routes/architectures/$architectureId/route'
 import { Route as GitSetupRouteImport } from './../routes/git/setup'
 import { Route as ProjectsIndexRouteImport } from './../routes/projects/index'
+import { Route as TemplatesIndexRouteImport } from './../routes/templates/index'
+import { Route as TemplatesSlugRouteImport } from './../routes/templates/$slug'
 import { Route as ArchitecturesArchitectureIdIndexRouteImport } from './../routes/architectures/$architectureId/index'
 import { Route as ArchitecturesArchitectureIdAgentRouteImport } from './../routes/architectures/$architectureId/agent'
 import { Route as ArchitecturesArchitectureIdCodeRouteImport } from './../routes/architectures/$architectureId/code'
@@ -80,6 +82,16 @@ const GitSetupRoute = GitSetupRouteImport.update({
 const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
   id: '/projects/',
   path: '/projects/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TemplatesIndexRoute = TemplatesIndexRouteImport.update({
+  id: '/templates/',
+  path: '/templates/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TemplatesSlugRoute = TemplatesSlugRouteImport.update({
+  id: '/templates/$slug',
+  path: '/templates/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArchitecturesArchitectureIdIndexRoute =
@@ -191,8 +203,10 @@ export interface FileRoutesByFullPath {
   '/security': typeof SecurityRoute
   '/architectures/$architectureId': typeof ArchitecturesArchitectureIdRouteRouteWithChildren
   '/git/setup': typeof GitSetupRoute
+  '/templates/$slug': typeof TemplatesSlugRoute
   '/architectures/': typeof ArchitecturesIndexRoute
   '/projects/': typeof ProjectsIndexRoute
+  '/templates/': typeof TemplatesIndexRoute
   '/architectures/$architectureId/agent': typeof ArchitecturesArchitectureIdAgentRoute
   '/architectures/$architectureId/code': typeof ArchitecturesArchitectureIdCodeRoute
   '/architectures/$architectureId/cost': typeof ArchitecturesArchitectureIdCostRoute
@@ -218,8 +232,10 @@ export interface FileRoutesByTo {
   '/design': typeof DesignRoute
   '/security': typeof SecurityRoute
   '/git/setup': typeof GitSetupRoute
+  '/templates/$slug': typeof TemplatesSlugRoute
   '/architectures': typeof ArchitecturesIndexRoute
   '/projects': typeof ProjectsIndexRoute
+  '/templates': typeof TemplatesIndexRoute
   '/architectures/$architectureId/agent': typeof ArchitecturesArchitectureIdAgentRoute
   '/architectures/$architectureId/code': typeof ArchitecturesArchitectureIdCodeRoute
   '/architectures/$architectureId/cost': typeof ArchitecturesArchitectureIdCostRoute
@@ -247,8 +263,10 @@ export interface FileRoutesById {
   '/security': typeof SecurityRoute
   '/architectures/$architectureId': typeof ArchitecturesArchitectureIdRouteRouteWithChildren
   '/git/setup': typeof GitSetupRoute
+  '/templates/$slug': typeof TemplatesSlugRoute
   '/architectures/': typeof ArchitecturesIndexRoute
   '/projects/': typeof ProjectsIndexRoute
+  '/templates/': typeof TemplatesIndexRoute
   '/architectures/$architectureId/agent': typeof ArchitecturesArchitectureIdAgentRoute
   '/architectures/$architectureId/code': typeof ArchitecturesArchitectureIdCodeRoute
   '/architectures/$architectureId/cost': typeof ArchitecturesArchitectureIdCostRoute
@@ -277,8 +295,10 @@ export interface FileRouteTypes {
     | '/security'
     | '/architectures/$architectureId'
     | '/git/setup'
+    | '/templates/$slug'
     | '/architectures/'
     | '/projects/'
+    | '/templates/'
     | '/architectures/$architectureId/agent'
     | '/architectures/$architectureId/code'
     | '/architectures/$architectureId/cost'
@@ -304,8 +324,10 @@ export interface FileRouteTypes {
     | '/design'
     | '/security'
     | '/git/setup'
+    | '/templates/$slug'
     | '/architectures'
     | '/projects'
+    | '/templates'
     | '/architectures/$architectureId/agent'
     | '/architectures/$architectureId/code'
     | '/architectures/$architectureId/cost'
@@ -332,8 +354,10 @@ export interface FileRouteTypes {
     | '/security'
     | '/architectures/$architectureId'
     | '/git/setup'
+    | '/templates/$slug'
     | '/architectures/'
     | '/projects/'
+    | '/templates/'
     | '/architectures/$architectureId/agent'
     | '/architectures/$architectureId/code'
     | '/architectures/$architectureId/cost'
@@ -361,8 +385,10 @@ export interface RootRouteChildren {
   SecurityRoute: typeof SecurityRoute
   ArchitecturesArchitectureIdRouteRoute: typeof ArchitecturesArchitectureIdRouteRouteWithChildren
   GitSetupRoute: typeof GitSetupRoute
+  TemplatesSlugRoute: typeof TemplatesSlugRoute
   ArchitecturesIndexRoute: typeof ArchitecturesIndexRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
+  TemplatesIndexRoute: typeof TemplatesIndexRoute
   OrgsOrgSettingsRoute: typeof OrgsOrgSettingsRoute
   ProjectsProjectIdWorkspacesRoute: typeof ProjectsProjectIdWorkspacesRoute
   ProjectsProjectIdIndexRoute: typeof ProjectsProjectIdIndexRoute
@@ -431,6 +457,20 @@ declare module '@tanstack/react-router' {
       path: '/projects'
       fullPath: '/projects/'
       preLoaderRoute: typeof ProjectsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/templates/': {
+      id: '/templates/'
+      path: '/templates'
+      fullPath: '/templates/'
+      preLoaderRoute: typeof TemplatesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/templates/$slug': {
+      id: '/templates/$slug'
+      path: '/templates/$slug'
+      fullPath: '/templates/$slug'
+      preLoaderRoute: typeof TemplatesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/architectures/$architectureId/': {
@@ -615,8 +655,10 @@ const rootRouteChildren: RootRouteChildren = {
   ArchitecturesArchitectureIdRouteRoute:
     ArchitecturesArchitectureIdRouteRouteWithChildren,
   GitSetupRoute: GitSetupRoute,
+  TemplatesSlugRoute: TemplatesSlugRoute,
   ArchitecturesIndexRoute: ArchitecturesIndexRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
+  TemplatesIndexRoute: TemplatesIndexRoute,
   OrgsOrgSettingsRoute: OrgsOrgSettingsRoute,
   ProjectsProjectIdWorkspacesRoute: ProjectsProjectIdWorkspacesRoute,
   ProjectsProjectIdIndexRoute: ProjectsProjectIdIndexRoute,

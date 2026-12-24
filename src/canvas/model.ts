@@ -11,6 +11,8 @@ import type { Edge, Node } from '@xyflow/react'
 import type { DynamicComponentOut, KindOut, ViewOut } from '@/shared/api/sdk'
 import type { GraphData } from '@/stores/graph'
 
+import { sidesFor } from './collisions'
+
 export interface Rect {
   x: number
   y: number
@@ -51,13 +53,34 @@ export interface CanvasNodeData extends Record<string, unknown> {
   diff?: 'added' | 'changed' | 'removed'
   /** Findings and cost from the latest evidence (FE-08); absent while nothing is scanned. */
   badges?: NodeBadge
+  /** A collapsed container: drawn as its title bar; `folded` components are inside it. */
+  collapsed?: boolean
+  /** Components inside this one the view does not draw (collapsed or hidden by the layout). */
+  folded?: number
 }
 
 export interface CanvasEdgeData extends Record<string, unknown> {
   intent: string
   pending: boolean
   diff?: 'added' | 'changed' | 'removed'
+  /** Drawn to a collapsed or owning component because an end is folded away (not editable). */
+  folded?: boolean
 }
+
+/** A zone band of an organized layout (edge, compute, data…), drawn behind its level's nodes. */
+export interface ZoneNodeData extends Record<string, unknown> {
+  key: string
+  title: string
+}
+
+/** The board of an organized layout: the frame it was sized for (a slide, a page). */
+export interface BoardNodeData extends Record<string, unknown> {
+  frame: string | null
+  width: number
+  height: number
+}
+
+export type DecorNode = Node<ZoneNodeData, 'zone'> | Node<BoardNodeData, 'board'>
 
 export type CanvasNode = Node<CanvasNodeData>
 export type CanvasEdge = Edge<CanvasEdgeData>
@@ -71,9 +94,11 @@ export interface FlowModel {
   padding: Map<string, Padding>
   parentOf: Map<string, string | null>
   kindOf: Map<string, string>
+  /** Zone bands and the board: drawn, never selected, dragged or laid out (not in `nodes`). */
+  decor: DecorNode[]
 }
 
-const CONTAINER_PADDING: Padding = { top: 48, right: 24, bottom: 24, left: 24 }
+export const CONTAINER_PADDING: Padding = { top: 48, right: 24, bottom: 24, left: 24 }
 export const NODE_SIZE = { width: 220, height: 76 }
 export const CONTAINER_SIZE = { width: 320, height: 200 }
 
@@ -100,6 +125,8 @@ export function buildFlow({
   const parentOf = new Map<string, string | null>()
   const kindOf = new Map<string, string>()
   const inView = new Map(view.components.map((c) => [c.id, c]))
+  // What the layout folds away (hidden, or inside something collapsed): not a pending addition.
+  const folded = new Set(view.folded ?? [])
 
   interface Item {
     id: string
@@ -138,7 +165,7 @@ export function buildFlow({
 
   // Optimistic additions the view doesn't have yet.
   for (const c of Object.values(display?.components ?? {})) {
-    if (inView.has(c.id)) continue
+    if (inView.has(c.id) || folded.has(c.id)) continue
     const k = catalog.get(c.kind)
     const isContainer = Boolean(k?.isContainer)
     const size = k?.defaultSize ?? (isContainer ? CONTAINER_SIZE : NODE_SIZE)
@@ -169,6 +196,18 @@ export function buildFlow({
   const children = new Map<string, number>()
   for (const i of items)
     if (i.parentId) children.set(i.parentId, (children.get(i.parentId) ?? 0) + 1)
+  // Folded components count towards the drawn container they are inside.
+  const foldedInside = new Map<string, number>()
+  const parentInGraph = (id: string) =>
+    display?.components[id]?.parentId ?? inView.get(id)?.parent?.parentId ?? null
+  for (const id of folded) {
+    for (let p = parentInGraph(id), guard = 0; p && guard < 64; p = parentInGraph(p), guard++) {
+      if (byId.has(p)) {
+        foldedInside.set(p, (foldedInside.get(p) ?? 0) + 1)
+        break
+      }
+    }
+  }
 
   const nodes: CanvasNode[] = items.map((i) => {
     rects.set(i.id, i.rect)
@@ -187,7 +226,9 @@ export function buildFlow({
       parentId: i.parentId ?? undefined,
       width: i.rect.width,
       height: i.rect.height,
-      zIndex: i.isContainer ? depth(i) : 1000 + depth(i),
+      // Containers step by two so a container's zone bands (2·depth + 1) sit between it and its
+      // children; React Flow lifts a child above its parent anyway.
+      zIndex: i.isContainer ? 2 * depth(i) : 1000 + depth(i),
       draggable: !readOnly,
       connectable: !readOnly,
       deletable: !readOnly,
@@ -202,6 +243,8 @@ export function buildFlow({
         childCount: children.get(i.id) ?? 0,
         color: (i.view?.ui.color as CanvasNodeData['color']) ?? null,
         badges: badges?.get(i.id),
+        collapsed: Boolean(i.view?.ui.collapsed) && i.isContainer,
+        folded: foldedInside.get(i.id) ?? 0,
       },
     }
   })
@@ -209,17 +252,99 @@ export function buildFlow({
   const edgesInView = new Set(view.connections.map((c) => c.id))
   const edges: CanvasEdge[] = []
   const drawable = (from: string, to: string) => byId.has(from) && byId.has(to)
+  // Each end attaches to the side that faces the other node.
+  const sides = (from: string, to: string) => sidesFor(byId.get(from)!.rect, byId.get(to)!.rect)
   for (const c of view.connections) {
     if (display && !display.connections[c.id]) continue
     if (!drawable(c.fromId, c.toId)) continue
-    edges.push(edgeOf(c.id, c.fromId, c.toId, c.intent, false, readOnly))
+    const edge = edgeOf(
+      c.id,
+      c.fromId,
+      c.toId,
+      c.intent,
+      false,
+      readOnly || c.folded,
+      sides(c.fromId, c.toId),
+    )
+    if (c.folded) edge.data = { ...edge.data!, folded: true }
+    edges.push(edge)
   }
   for (const e of Object.values(display?.connections ?? {})) {
     if (edgesInView.has(e.id) || !drawable(e.fromId, e.toId)) continue
-    edges.push(edgeOf(e.id, e.fromId, e.toId, e.intent ?? '', true, readOnly))
+    if (folded.has(e.fromId) || folded.has(e.toId)) continue
+    edges.push(
+      edgeOf(e.id, e.fromId, e.toId, e.intent ?? '', true, readOnly, sides(e.fromId, e.toId)),
+    )
   }
 
-  return { nodes, edges, rects, padding, parentOf, kindOf }
+  const decor = buildDecor(view, (id) => {
+    const item = byId.get(id)
+    return item ? { rect: item.rect, depth: depth(item) } : null
+  })
+  return { nodes, edges, rects, padding, parentOf, kindOf, decor }
+}
+
+/**
+ * The organized layout's board and zone bands as non-interactive nodes. A band inside a container
+ * is its child (it moves with it); root bands and the board sit behind everything.
+ */
+export function buildDecor(
+  view: Pick<ViewOut, 'zones' | 'board'>,
+  drawn: (id: string) => { rect: Rect; depth: number } | null,
+): DecorNode[] {
+  const inert = {
+    selectable: false,
+    draggable: false,
+    connectable: false,
+    deletable: false,
+    focusable: false,
+    style: { pointerEvents: 'none' as const },
+  }
+  const out: DecorNode[] = []
+  const board = view.board
+  if (board && board.width > 0 && board.height > 0) {
+    out.push({
+      id: 'decor:board',
+      type: 'board',
+      position: { x: board.x, y: board.y },
+      width: board.width,
+      height: board.height,
+      zIndex: -3,
+      data: { frame: board.frame ?? null, width: board.width, height: board.height },
+      ...inert,
+    })
+  }
+  const nested: DecorNode[] = []
+  for (const [index, zone] of (view.zones ?? []).entries()) {
+    const id = `decor:zone:${zone.parentId ?? 'root'}:${zone.key}:${index}`
+    const data = { key: zone.key, title: zone.title }
+    const size = { width: zone.rect.width, height: zone.rect.height }
+    if (!zone.parentId) {
+      out.push({
+        id,
+        type: 'zone',
+        position: { x: zone.rect.x, y: zone.rect.y },
+        ...size,
+        zIndex: -1,
+        data,
+        ...inert,
+      })
+      continue
+    }
+    const parent = drawn(zone.parentId)
+    if (!parent) continue // the level is folded away
+    nested.push({
+      id,
+      type: 'zone',
+      parentId: zone.parentId,
+      position: { x: zone.rect.x - parent.rect.x, y: zone.rect.y - parent.rect.y },
+      ...size,
+      zIndex: 2 * parent.depth + 1,
+      data,
+      ...inert,
+    })
+  }
+  return [...out, ...nested]
 }
 
 function edgeOf(
@@ -229,11 +354,15 @@ function edgeOf(
   intent: string,
   pending: boolean,
   readOnly?: boolean,
+  sides?: { source: string; target: string },
 ): CanvasEdge {
   return {
     id,
     source,
     target,
+    sourceHandle: sides?.source,
+    targetHandle: sides?.target,
+    reconnectable: !readOnly,
     type: 'intent',
     deletable: !readOnly,
     zIndex: 2000,

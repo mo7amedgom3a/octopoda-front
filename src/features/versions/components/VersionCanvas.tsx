@@ -1,4 +1,4 @@
-import { Background, BackgroundVariant, Controls, ReactFlow } from '@xyflow/react'
+import { Background, BackgroundVariant, ConnectionMode, Controls, ReactFlow } from '@xyflow/react'
 
 import { edgeTypes } from '@/canvas/edges'
 import { nodeTypes } from '@/canvas/nodes'
@@ -59,6 +59,7 @@ export function VersionCanvas({
           </div>
         ) : (
           <ReactFlow
+            connectionMode={ConnectionMode.Loose}
             key={`${to?.id ?? 'none'}:${from?.id ?? 'single'}:${flowKey}`}
             defaultNodes={flow.nodes}
             defaultEdges={flow.edges}

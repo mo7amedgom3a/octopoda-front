@@ -250,6 +250,8 @@
   --cat-compute: var(--orange-solid);
   --cat-network: var(--violet-solid);
   --cat-data: var(--blue-solid);
+  --cat-analytics: var(--green-solid);
+  --cat-ai: var(--amber-solid);
   --cat-messaging: var(--pink-solid);
   --cat-security: var(--red-solid);
   --cat-observability: var(--teal-solid);
@@ -272,6 +274,13 @@
   --edge-dash-event: 6 4; /* triggers, publishes_to, subscribes_to */
   --edge-dash-route: none; /* routes_to, invokes (+ arrow) */
   --edge-dash-security: 2 3; /* secured_by */
+  /* Zone bands of an organized layout (tinted at ~9% by the zone node) */
+  --zone-edge: var(--violet-solid); /* edge, ingress, gateways, public subnets */
+  --zone-network: var(--blue-solid);
+  --zone-compute: var(--teal-solid); /* compute, private subnets */
+  --zone-integration: var(--amber-solid);
+  --zone-data: var(--green-solid);
+  --zone-rail: var(--slate-solid); /* security, operations, routing, other */
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -387,6 +396,8 @@
   --color-cat-compute: var(--cat-compute);
   --color-cat-network: var(--cat-network);
   --color-cat-data: var(--cat-data);
+  --color-cat-analytics: var(--cat-analytics);
+  --color-cat-ai: var(--cat-ai);
   --color-cat-messaging: var(--cat-messaging);
   --color-cat-security: var(--cat-security);
   --color-cat-observability: var(--cat-observability);

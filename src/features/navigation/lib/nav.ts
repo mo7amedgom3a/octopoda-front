@@ -9,6 +9,7 @@ import {
   FolderKanban,
   GitPullRequestArrow,
   History,
+  LayoutTemplate,
   LayoutDashboard,
   Network,
   Settings,
@@ -48,6 +49,7 @@ export const ORG_NAV: NavGroup[] = [
     items: [
       { to: '/projects', label: 'Projects', icon: FolderKanban },
       { to: '/architectures', label: 'All architectures', icon: Boxes, exact: true },
+      { to: '/templates', label: 'Templates', icon: LayoutTemplate },
     ],
   },
   {

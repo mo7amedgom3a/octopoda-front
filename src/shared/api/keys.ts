@@ -26,6 +26,10 @@ export const keys = {
       : ['component-ui', arcId]) as readonly string[],
   kindForm: (arcId: string, kind: string) => ['kind-form', arcId, kind] as const,
 
+  /** The curated template gallery (global, not per org). */
+  templates: (params?: Params) => ['templates', params ?? {}] as const,
+  template: (slug: string) => ['template', slug] as const,
+
   catalogKinds: () => ['catalog', 'kinds'] as const,
   catalogIcons: () => ['catalog', 'icons'] as const,
 

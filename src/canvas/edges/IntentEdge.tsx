@@ -53,9 +53,12 @@ export const IntentEdge = memo(function IntentEdge(props: EdgeProps<CanvasEdge>)
               ? 'var(--edge-selected)'
               : 'var(--edge)',
           strokeWidth: selected || data?.diff ? 2 : 1.5,
-          strokeDasharray: data?.diff === 'added' ? '6 4' : DASH[intentFamily(intent)],
+          strokeDasharray:
+            data?.diff === 'added' ? '6 4' : data?.folded ? '2 4' : DASH[intentFamily(intent)],
           opacity:
-            data?.pending || data?.diff === 'removed' ? 'var(--diff-ghost-opacity)' : undefined,
+            data?.pending || data?.diff === 'removed' || data?.folded
+              ? 'var(--diff-ghost-opacity)'
+              : undefined,
         }}
       />
       {intent && (

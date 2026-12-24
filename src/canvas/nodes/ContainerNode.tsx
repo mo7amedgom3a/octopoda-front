@@ -37,11 +37,20 @@ export const ContainerNode = memo(function ContainerNode({
             />
           }
           hint={
-            data.childCount === 0 &&
-            !data.diff && (
-              <p className="text-ink-4 pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-xs">
-                Drop components here
+            data.collapsed || data.folded ? (
+              <p
+                className="text-ink-3 text-2xs pointer-events-none absolute top-3 right-3"
+                data-testid={`folded-${data.name}`}
+              >
+                {data.collapsed ? 'Collapsed' : 'Hidden'} · {data.folded} inside
               </p>
+            ) : (
+              data.childCount === 0 &&
+              !data.diff && (
+                <p className="text-ink-4 pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-xs">
+                  Drop components here
+                </p>
+              )
             )
           }
         >

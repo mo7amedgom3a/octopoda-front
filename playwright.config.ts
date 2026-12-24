@@ -5,7 +5,7 @@ import { defineConfig, devices } from '@playwright/test'
  *   cd ../octopoda-backend && docker compose up -d
  * The dev server is started here unless E2E_BASE_URL points at one already running.
  */
-const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:5173'
+const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:5180'
 
 export default defineConfig({
   testDir: './e2e',

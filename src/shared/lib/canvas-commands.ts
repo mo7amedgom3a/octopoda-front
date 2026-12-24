@@ -2,7 +2,11 @@
  * Commands for the canvas from outside it (the ⌘K palette). A command sent while the canvas is
  * not mounted (the palette navigates there first) waits until the canvas takes it.
  */
-export type CanvasCommand = { type: 'tidy' } | { type: 'focus'; componentId: string }
+export type CanvasCommand =
+  | { type: 'tidy' }
+  | { type: 'focus'; componentId: string }
+  /** Show a layout draft (from the diagram agent) on the canvas, to apply or discard. */
+  | { type: 'preview-layout'; draftId: string }
 
 type Listener = (command: CanvasCommand) => void
 

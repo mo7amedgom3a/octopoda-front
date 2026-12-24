@@ -10,6 +10,7 @@ import { Page } from '@/components/layout'
 import { RoleGate, StatusBadge } from '@/components/status'
 import type { ArchitectureOut, Environment } from '@/shared/api/sdk'
 import { usePermission } from '@/shared/auth/permissions'
+import { REGIONS } from '@/shared/lib/regions'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { DropdownMenuItem } from '@/shared/ui/dropdown-menu'
@@ -21,16 +22,6 @@ import { architecturesQuery, projectQuery, syncHealthQuery } from '../api/querie
 import { NameDialog } from './NameDialog'
 import { RowMenu } from './RowMenu'
 
-/** Regions the backend prices (octopoda-backend app/core/config.py cost_pricing_regions). */
-const REGIONS = [
-  'me-central-1',
-  'us-east-1',
-  'us-west-2',
-  'eu-west-1',
-  'eu-central-1',
-  'ap-southeast-1',
-  'ap-northeast-1',
-]
 const ENVIRONMENTS: Environment[] = ['prod', 'staging', 'dev', 'other']
 
 /**

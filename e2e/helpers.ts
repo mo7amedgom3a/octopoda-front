@@ -118,7 +118,7 @@ export function graphOf(page: Page) {
 }
 
 /** The backend itself, for heavy setup calls (multipart uploads don't belong on the dev proxy). */
-const API = process.env.E2E_API_URL ?? 'http://localhost:8000'
+const API = process.env.E2E_API_URL ?? 'http://localhost:8400'
 
 function planForm(arcId: string, plan: Buffer) {
   const form = new FormData()

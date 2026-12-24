@@ -9,7 +9,7 @@ import { defineConfig, loadEnv } from 'vite'
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
-  const api = env.VITE_API_URL || 'http://localhost:8000'
+  const api = env.VITE_API_URL || 'http://localhost:8400'
   return {
     plugins: [
       // Must run before the React plugin.
@@ -26,7 +26,8 @@ export default defineConfig(({ mode }) => {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
     server: {
-      port: 5173,
+      port: 5180,
+      strictPort: true,
       // Dev: the app calls its own origin and Vite forwards to the API, so local dev needs no CORS
       // (any port works) and response headers like ETag are readable.
       proxy: {

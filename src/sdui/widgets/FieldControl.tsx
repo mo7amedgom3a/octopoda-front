@@ -3,6 +3,7 @@ import { Checkbox } from '@/shared/ui/checkbox'
 import { Input } from '@/shared/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Switch } from '@/shared/ui/switch'
+import { Textarea } from '@/shared/ui/textarea'
 
 import type { FieldSpec } from '../form/fields'
 import { TagInput } from './TagInput'
@@ -72,6 +73,17 @@ export function FieldControl({
             ))}
           </SelectContent>
         </Select>
+      )
+    case 'textarea':
+      return (
+        <Textarea
+          id={id}
+          disabled={disabled}
+          aria-invalid={invalid}
+          value={value == null ? '' : String(value)}
+          onChange={(e) => onChange(e.target.value)}
+          className="min-h-20 font-mono text-sm"
+        />
       )
     case 'multi': {
       const current = new Set((value as string[] | null) ?? [])
