@@ -11,6 +11,7 @@ import {
   useOpenProposalId,
   useProposalAlerts,
 } from '@/features/proposals'
+import { OwnCodeDialog } from '@/features/git'
 import { useFollowScans } from '@/features/evidence'
 import { QuickCommands, SandboxControls, StartSandbox, useSandboxShells } from '@/features/sandbox'
 import { DockToggle, TerminalDock } from '@/features/terminal'
@@ -65,6 +66,7 @@ export const Route = createFileRoute('/architectures/$architectureId')({
         }
       >
         <div className="flex h-full min-h-0 flex-col">
+          <OwnCodeDialog arcId={architectureId} />
           <div className="absolute inset-x-3 top-12 z-20 empty:hidden">
             <GraphConflictBanner />
           </div>

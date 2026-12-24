@@ -2726,6 +2726,10 @@ export type DevTokenIn = {
      * Orgslug
      */
     orgSlug?: string;
+    /**
+     * Role for a new membership; an existing membership keeps its own
+     */
+    role?: Role;
 };
 
 /**
@@ -5360,6 +5364,46 @@ export type OverviewOut = {
 };
 
 /**
+ * OwnCodeChangeOut
+ */
+export type OwnCodeChangeOut = {
+    /**
+     * Address
+     */
+    address: string;
+    /**
+     * Root
+     */
+    root: string;
+    /**
+     * Action
+     *
+     * update | delete
+     */
+    action: string;
+    /**
+     * Settings
+     */
+    settings: Array<OwnCodeSettingOut>;
+};
+
+/**
+ * OwnCodeSettingOut
+ */
+export type OwnCodeSettingOut = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Value
+     *
+     * as JSON; null when it may hold a secret
+     */
+    value: string | null;
+};
+
+/**
  * Ownership
  */
 export type Ownership = {
@@ -6233,6 +6277,58 @@ export type RectOut = {
      * Height
      */
     height: number;
+};
+
+/**
+ * RegionAvailabilityItemOut
+ *
+ * One kind's availability verdict in the requested region.
+ */
+export type RegionAvailabilityItemOut = {
+    /**
+     * Typekey
+     */
+    typeKey: string;
+    /**
+     * Displayname
+     */
+    displayName: string;
+    /**
+     * Service
+     */
+    service: string;
+    /**
+     * Available
+     */
+    available: boolean;
+    /**
+     * Checkedat
+     */
+    checkedAt: string;
+};
+
+/**
+ * RegionAvailabilityOut
+ *
+ * All seeded availability rows for one region.
+ */
+export type RegionAvailabilityOut = {
+    /**
+     * Region
+     */
+    region: string;
+    /**
+     * Provider
+     */
+    provider: string;
+    /**
+     * Checkedat
+     */
+    checkedAt: string | null;
+    /**
+     * Data
+     */
+    data: Array<RegionAvailabilityItemOut>;
 };
 
 /**
@@ -7270,6 +7366,12 @@ export type SyncStateOut = {
     autoApply?: {
         [key: string]: unknown;
     } | null;
+    /**
+     * Owncode
+     *
+     * accepted changes to resources the repository's own Terraform defines: Octopoda never edits those files, a person makes the changes there
+     */
+    ownCode?: Array<OwnCodeChangeOut>;
     repository: RepositoryOut;
 };
 
@@ -9931,6 +10033,36 @@ export type GetKindV1CatalogKindsTypeKeyGetResponses = {
 };
 
 export type GetKindV1CatalogKindsTypeKeyGetResponse = GetKindV1CatalogKindsTypeKeyGetResponses[keyof GetKindV1CatalogKindsTypeKeyGetResponses];
+
+export type GetRegionAvailabilityV1CatalogRegionsRegionAvailabilityGetData = {
+    body?: never;
+    path: {
+        /**
+         * Region
+         */
+        region: string;
+    };
+    query?: never;
+    url: '/v1/catalog/regions/{region}/availability';
+};
+
+export type GetRegionAvailabilityV1CatalogRegionsRegionAvailabilityGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetRegionAvailabilityV1CatalogRegionsRegionAvailabilityGetError = GetRegionAvailabilityV1CatalogRegionsRegionAvailabilityGetErrors[keyof GetRegionAvailabilityV1CatalogRegionsRegionAvailabilityGetErrors];
+
+export type GetRegionAvailabilityV1CatalogRegionsRegionAvailabilityGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: RegionAvailabilityOut;
+};
+
+export type GetRegionAvailabilityV1CatalogRegionsRegionAvailabilityGetResponse = GetRegionAvailabilityV1CatalogRegionsRegionAvailabilityGetResponses[keyof GetRegionAvailabilityV1CatalogRegionsRegionAvailabilityGetResponses];
 
 export type SubmitChangeSetV1ArchitecturesArchitectureChangeSetsPostData = {
     body: ChangeSetIn;

@@ -27,7 +27,9 @@ test('sidebar: architecture sections, canvas collapse, ⌘B, back to org', async
   // Overview: the architecture's page of record.
   await nav.getByRole('link', { name: 'Overview' }).click()
   await expect(page).toHaveURL(/\/overview$/)
-  await expect(page.getByRole('main').getByRole('heading', { name: 'a', exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('main').getByRole('heading', { name: 'a', exact: true }),
+  ).toBeVisible()
   await expect(page.getByText('Monthly estimate', { exact: true })).toBeVisible()
   await expect(page.getByText('Cost by version', { exact: true })).toBeVisible()
 
@@ -59,7 +61,9 @@ test('org dashboards: overview, architectures, cost, security', async ({ page, r
   await nav.getByRole('link', { name: 'Cost' }).click()
   await expect(page.getByRole('heading', { name: 'Cost' })).toBeVisible()
   await expect(page.getByText('No estimates yet')).toBeVisible()
-  await expect(page.getByTestId('unpriced')).toContainText('No prices for region')
+  await expect(page.getByTestId('unpriced')).toContainText(
+    /Not scanned|No prices for region/, // depends on whether the backend has prices for the region
+  )
 
   await nav.getByRole('link', { name: 'Security' }).click()
   await expect(page.getByText('Nothing scanned yet')).toBeVisible()

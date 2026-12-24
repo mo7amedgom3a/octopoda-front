@@ -742,15 +742,6 @@ export const zDatasetOut = z.object({
 });
 
 /**
- * DevTokenIn
- */
-export const zDevTokenIn = z.object({
-    email: z.string().min(3).max(254).regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/).optional().default('dev@octopoda.local'),
-    name: z.string().max(80).nullish(),
-    orgSlug: z.string().min(1).max(64).regex(/^[a-z0-9][a-z0-9-]*$/).optional().default('acme')
-});
-
-/**
  * DiagnosticOut
  */
 export const zDiagnosticOut = z.object({
@@ -1726,6 +1717,24 @@ export const zOverviewCountsOut = z.object({
 });
 
 /**
+ * OwnCodeSettingOut
+ */
+export const zOwnCodeSettingOut = z.object({
+    key: z.string(),
+    value: z.string().nullable()
+});
+
+/**
+ * OwnCodeChangeOut
+ */
+export const zOwnCodeChangeOut = z.object({
+    address: z.string(),
+    root: z.string(),
+    action: z.string(),
+    settings: z.array(zOwnCodeSettingOut)
+});
+
+/**
  * Ownership
  */
 export const zOwnership = z.object({
@@ -2124,6 +2133,31 @@ export const zLayoutZoneOut = z.object({
 });
 
 /**
+ * RegionAvailabilityItemOut
+ *
+ * One kind's availability verdict in the requested region.
+ */
+export const zRegionAvailabilityItemOut = z.object({
+    typeKey: z.string(),
+    displayName: z.string(),
+    service: z.string(),
+    available: z.boolean(),
+    checkedAt: z.iso.datetime()
+});
+
+/**
+ * RegionAvailabilityOut
+ *
+ * All seeded availability rows for one region.
+ */
+export const zRegionAvailabilityOut = z.object({
+    region: z.string(),
+    provider: z.string(),
+    checkedAt: z.iso.datetime().nullable(),
+    data: z.array(zRegionAvailabilityItemOut)
+});
+
+/**
  * RejectIn
  */
 export const zRejectIn = z.object({
@@ -2238,6 +2272,16 @@ export const zRole = z.enum([
     'engineer',
     'viewer'
 ]);
+
+/**
+ * DevTokenIn
+ */
+export const zDevTokenIn = z.object({
+    email: z.string().min(3).max(254).regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/).optional().default('dev@octopoda.local'),
+    name: z.string().max(80).nullish(),
+    orgSlug: z.string().min(1).max(64).regex(/^[a-z0-9][a-z0-9-]*$/).optional().default('acme'),
+    role: zRole.optional().default('owner')
+});
 
 /**
  * MembershipOut
@@ -3335,6 +3379,7 @@ export const zSyncStateOut = z.object({
     branchSha: z.string().nullable(),
     syncPullRequest: zSyncPullRequestOut.nullable(),
     autoApply: z.record(z.string(), z.unknown()).nullish(),
+    ownCode: z.array(zOwnCodeChangeOut).optional(),
     repository: zRepositoryOut
 });
 
@@ -4390,6 +4435,15 @@ export const zGetKindV1CatalogKindsTypeKeyGetPath = z.object({
  * Successful Response
  */
 export const zGetKindV1CatalogKindsTypeKeyGetResponse = zKindOut;
+
+export const zGetRegionAvailabilityV1CatalogRegionsRegionAvailabilityGetPath = z.object({
+    region: z.string()
+});
+
+/**
+ * Successful Response
+ */
+export const zGetRegionAvailabilityV1CatalogRegionsRegionAvailabilityGetResponse = zRegionAvailabilityOut;
 
 export const zSubmitChangeSetV1ArchitecturesArchitectureChangeSetsPostBody = zChangeSetIn;
 

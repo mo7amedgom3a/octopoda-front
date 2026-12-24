@@ -1,0 +1,75 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [typecheck, lint, test, build]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm ${{ matrix.script }}
+
+  # The studio against a real backend. Specs that need a model or a sandbox node (agents, terminal,
+  # scans, git onboarding) run locally: see e2e/README.md.
+  e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: octopoda-front
+      - uses: actions/checkout@v4
+        with:
+          repository: mo7amedgom3a/octopoda-backend
+          path: octopoda-backend
+          # A fine-grained token with read access to the backend repository.
+          token: ${{ secrets.OCTOPODA_BACKEND_TOKEN }}
+      - name: Start the backend
+        working-directory: octopoda-backend
+        run: |
+          docker compose up -d --build --wait api worker
+          docker compose exec -T api python -m scripts.seed_catalog --skip-icon-check
+          docker compose exec -T api python -m scripts.seed_cost_rates
+          docker compose exec -T api python -m scripts.seed_reference
+          docker compose exec -T api python -m scripts.seed_templates
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: octopoda-front/pnpm-lock.yaml
+      - working-directory: octopoda-front
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          pnpm e2e:ci
+      - if: failure()
+        working-directory: octopoda-backend
+        run: docker compose logs --tail 200 api worker
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: octopoda-front/test-results

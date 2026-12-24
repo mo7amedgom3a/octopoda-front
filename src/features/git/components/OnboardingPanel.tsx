@@ -128,7 +128,7 @@ export function OnboardingBody({
           <MessageCircleQuestion className="size-4" aria-hidden />
           The designer has questions about your workload.
           <a
-            className="text-accent underline"
+            className="text-ink underline"
             href={`/architectures/${architectureId}/agent?session=${encodeURIComponent(onboarding.agentSessionId)}`}
           >
             Answer them in the agent panel
@@ -156,7 +156,7 @@ export function OnboardingBody({
         <p className="text-sm">
           Proposal{' '}
           <a
-            className="text-accent font-mono underline"
+            className="text-ink font-mono underline"
             href={`/architectures/${architectureId}?proposal=${encodeURIComponent(onboarding.proposalId)}`}
           >
             {onboarding.proposalId}

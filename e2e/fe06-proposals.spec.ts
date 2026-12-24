@@ -1,6 +1,6 @@
 import { type APIRequestContext, expect, test } from '@playwright/test'
 
-import { graphOf, openStudio, seedArchitecture } from './helpers'
+import { graphOf, joinAsViewer, openStudio, seedArchitecture } from './helpers'
 
 type Seeded = Awaited<ReturnType<typeof seedArchitecture>>
 
@@ -110,7 +110,7 @@ test('FE-06: inbox, ghost diff, accept, reject, viewers, stale base', async ({
   const viewer = await (
     await browser.newContext({ viewport: { width: 1600, height: 1000 } })
   ).newPage()
-  await openStudio(viewer, { ...s.session, role: 'viewer' }, `${s.arcId}?proposal=${p1.id}`)
+  await openStudio(viewer, await joinAsViewer(request, s), `${s.arcId}?proposal=${p1.id}`)
   const vd = viewer.getByTestId('proposal-detail')
   await expect(vd.getByRole('heading', { name: 'Add an orders queue' })).toBeVisible()
   await expect(viewer.getByTestId('ghost-canvas').locator('[data-diff="added"]')).toBeVisible()

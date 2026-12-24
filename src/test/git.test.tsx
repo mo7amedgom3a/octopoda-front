@@ -415,6 +415,32 @@ describe('git repository page', () => {
     expect(within(card).getByText('cccccc' + 'c')).toBeInTheDocument() // last pushed, short sha
   })
 
+  it('lists accepted changes the person still has to make in their own Terraform', async () => {
+    useHandlers({
+      state: {
+        ...STATE,
+        ownCode: [
+          {
+            address: 'aws_db_instance.orders',
+            root: '.',
+            action: 'update',
+            settings: [
+              { key: 'deletion_protection', value: 'true' },
+              { key: 'password', value: null },
+            ],
+          },
+          { address: 'aws_sqs_queue.old', root: '.', action: 'delete', settings: [] },
+        ],
+      },
+    })
+    renderScreen()
+    const list = await screen.findByTestId('git-own-code')
+    expect(list).toHaveTextContent('To change in your own Terraform (2)')
+    expect(list).toHaveTextContent('deletion_protection = true')
+    expect(list).toHaveTextContent('password = (value not shown)')
+    expect(list).toHaveTextContent('aws_sqs_queue.old · remove it')
+  })
+
   it('toggles auto-apply and pushes now', async () => {
     let settings: SyncSettingsIn | undefined
     let pushed = false

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { expect, test } from '@playwright/test'
 
-import { graphOf, importPlan, openStudio, seedArchitecture } from './helpers'
+import { graphOf, importPlan, joinAsViewer, openStudio, seedArchitecture } from './helpers'
 
 const PLAN = readFileSync(
   new URL('../../octopoda-backend/examples/orders-infra/plan.json', import.meta.url),
@@ -91,7 +91,7 @@ test('FE-05: inspector edits, provenance, read-only fields, viewers, deep link',
   ).newPage()
   await openStudio(
     viewer,
-    { ...seeded.session, role: 'viewer' },
+    await joinAsViewer(request, seeded),
     `${seeded.arcId}/components/${lambdaId}`,
   )
   const vr = viewer.getByTestId('component-record')

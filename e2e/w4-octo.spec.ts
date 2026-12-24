@@ -1,27 +1,19 @@
 import { readFileSync } from 'node:fs'
 
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
-import { graphOf, importPlan, openStudio, seedArchitecture } from './helpers'
+import {
+  editorText,
+  graphOf,
+  importPlan,
+  openStudio,
+  seedArchitecture,
+  setEditorText,
+} from './helpers'
 
 const PLAN = readFileSync(
   new URL('../../octopoda-backend/examples/orders-infra/plan.json', import.meta.url),
 )
-
-type MonacoWindow = {
-  __monaco?: { editor: { getModels: () => { getValue(): string; setValue(v: string): void }[] } }
-}
-
-/** The editor's text, or '' while Monaco is still loading (so expect.poll keeps polling). */
-const editorText = (page: Page) =>
-  page.evaluate(
-    () => (window as unknown as MonacoWindow).__monaco?.editor.getModels()[0]?.getValue() ?? '',
-  )
-const setEditorText = (page: Page, text: string) =>
-  page.evaluate(
-    (t) => (window as unknown as MonacoWindow).__monaco!.editor.getModels()[0]!.setValue(t),
-    text,
-  )
 
 test('W4: edit as code', async ({ browser, request }) => {
   // A Terraform import runs on the backend worker; give it room when tests run in parallel.

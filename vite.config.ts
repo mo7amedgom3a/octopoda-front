@@ -11,6 +11,9 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   const api = env.VITE_API_URL || 'http://localhost:8400'
   return {
+    // A second dev server (`scripts.loop_stack` in the backend) needs its own cache: two servers
+    // sharing one overwrite each other's prebundled React.
+    cacheDir: process.env.OCTO_VITE_CACHE_DIR,
     plugins: [
       // Must run before the React plugin.
       tanstackRouter({

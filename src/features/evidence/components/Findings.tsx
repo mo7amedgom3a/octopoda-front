@@ -151,14 +151,14 @@ export function FindingsPanel({
                           {findingToolLine(finding)}
                         </span>
                       </TableCell>
-                      <TableCell className="max-w-md">
+                      <TableCell className="max-w-md whitespace-normal">
                         <span className="flex items-center gap-2">
-                          <span className="text-sm font-medium">{finding.title}</span>
+                          <span className="line-clamp-2 text-sm font-medium">{finding.title}</span>
                           {status.tone === 'orphaned' && (
                             <Badge variant="secondary">{status.label}</Badge>
                           )}
                         </span>
-                        <span className="text-ink-3 mt-0.5 line-clamp-2 block text-xs">
+                        <span className="text-ink-3 mt-0.5 line-clamp-2 text-xs">
                           {finding.message}
                         </span>
                       </TableCell>

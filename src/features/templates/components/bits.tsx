@@ -55,7 +55,7 @@ export function SourceRow({ source }: { source: TemplateSourceOut }) {
           href={source.url}
           target="_blank"
           rel="noreferrer noopener"
-          className="hover:text-accent inline-flex items-center gap-1 font-medium"
+          className="hover:text-ink-2 inline-flex items-center gap-1 font-medium"
         >
           {source.title}
           <ExternalLink className="size-3" aria-hidden />

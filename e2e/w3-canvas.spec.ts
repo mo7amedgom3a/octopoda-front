@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
-import { graphOf, openStudio, seedArchitecture } from './helpers'
+import { graphOf, joinAsViewer, openStudio, seedArchitecture } from './helpers'
 
 /** Real ids of committed components of `kind`. */
 async function idsOf(page: Page, kind: string): Promise<string[]> {
@@ -36,7 +36,8 @@ async function addAndWait(page: Page, kind: string, at: { x: number; y: number }
 }
 
 test('W3: design on the canvas', async ({ browser, request }) => {
-  const { session, arcId } = await seedArchitecture(request, 'w3')
+  const seeded = await seedArchitecture(request, 'w3')
+  const { session, arcId } = seeded
   const page = await (
     await browser.newContext({ viewport: { width: 1600, height: 1000 } })
   ).newPage()
@@ -131,7 +132,8 @@ test('W3: design on the canvas', async ({ browser, request }) => {
   expect((await graphOf(page)).revision).toBe(revBefore)
 
   // 4b · Tidy up: ELK lays out the whole hierarchy and saves it as one layout; still no revision bump.
-  await page.getByRole('button', { name: 'Tidy up the layout' }).click()
+  await page.getByRole('button', { name: 'Organize the layout' }).click()
+  await page.getByRole('menuitem', { name: /^Tidy up/ }).click()
   await expect(page.getByText('Layout tidied')).toBeVisible()
   await expect
     .poll(async () => {
@@ -188,7 +190,7 @@ test('W3: design on the canvas', async ({ browser, request }) => {
   const viewer = await (
     await browser.newContext({ viewport: { width: 1600, height: 1000 } })
   ).newPage()
-  await openStudio(viewer, { ...session, role: 'viewer' }, arcId)
+  await openStudio(viewer, await joinAsViewer(request, seeded), arcId)
   await expect(viewer.getByText('View only')).toBeVisible()
   await expect(viewer.getByRole('complementary', { name: 'Components' })).toHaveCount(0)
   await expect(viewer.locator(`.react-flow__node[data-id="${queue}"]`)).not.toHaveClass(/draggable/)

@@ -13,6 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "e2e:loop": "playwright test mvp-loop git-bidirectional --workers=1",
+    "e2e:ci": "playwright test w1- w3- w4- w10- fe02 fe05 fe06 fe09 fe10 fe11 fe15 fe16 dash-shell templates wave",
     "gen:api": "openapi-ts"
   },
   "dependencies": {

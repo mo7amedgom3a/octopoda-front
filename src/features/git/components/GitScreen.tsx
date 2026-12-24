@@ -181,7 +181,7 @@ function SyncReport({ org, syncId }: { org: string; syncId: string | null }) {
               <dd>
                 {fix.url ? (
                   <a
-                    className="text-accent underline"
+                    className="text-ink underline"
                     href={String(fix.url)}
                     target="_blank"
                     rel="noreferrer"
@@ -271,12 +271,7 @@ function PullRequests({ org }: { org: string }) {
           <li key={pull.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
             <span className="min-w-0">
               {pull.url ? (
-                <a
-                  className="text-accent underline"
-                  href={pull.url}
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                <a className="text-ink underline" href={pull.url} target="_blank" rel="noreferrer">
                   #{pull.number} {pull.branch}
                 </a>
               ) : (

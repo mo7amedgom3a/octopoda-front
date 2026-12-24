@@ -96,7 +96,8 @@ export function ConfigForm({ record, readOnly }: { record: ComponentRecord; read
         { label: `Edit ${c.name}`, quiet: true },
       )
       if (result.ok) form.reset(values)
-      else if (result.reason !== 'conflict') setServerError(result.message)
+      else if (result.reason !== 'conflict' && result.reason !== 'cancelled')
+        setServerError(result.message)
     },
     (invalid) => {
       // The error may be scrolled out of view (or under "More attributes"): bring it up.

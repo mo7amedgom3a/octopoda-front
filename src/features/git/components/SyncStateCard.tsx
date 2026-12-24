@@ -126,7 +126,7 @@ export function SyncStateView({
         <p className="flex items-center gap-2 text-sm" data-testid="git-sync-pr">
           <GitPullRequest className="size-4" aria-hidden />
           {pull.url ? (
-            <a className="text-accent underline" href={pull.url} target="_blank" rel="noreferrer">
+            <a className="text-ink underline" href={pull.url} target="_blank" rel="noreferrer">
               Sync pull request #{pull.number}
             </a>
           ) : (
@@ -169,6 +169,8 @@ export function SyncStateView({
         </div>
       )}
 
+      {state.ownCode && state.ownCode.length > 0 && <OwnCodeList changes={state.ownCode} />}
+
       <div className="flex flex-wrap gap-6">
         <Toggle
           id="git-auto-push"
@@ -191,6 +193,40 @@ export function SyncStateView({
         {!canManage && ' An admin changes these settings.'}
       </p>
     </section>
+  )
+}
+
+/** Accepted changes to resources the person's own Terraform defines: they make them there. */
+function OwnCodeList({ changes }: { changes: NonNullable<SyncStateOut['ownCode']> }) {
+  return (
+    <div className="bg-sunken rounded-md border px-3 py-2 text-sm" data-testid="git-own-code">
+      <p className="font-medium">To change in your own Terraform ({changes.length})</p>
+      <p className="text-ink-3 text-xs">
+        These changes were accepted here, but your own files define the resources. Octopoda does not
+        edit those files. An entry goes away once the branch holds the change.
+      </p>
+      <ul className="mt-2 max-h-96 space-y-1 overflow-y-auto text-xs">
+        {changes.map((change) => (
+          <li key={`${change.root}:${change.address}`} className="break-words">
+            <span className="font-mono">{change.address}</span>
+            {change.action === 'delete' ? (
+              <span className="text-ink-3"> · remove it</span>
+            ) : (
+              change.settings.map((setting) => (
+                <span key={setting.key} className="text-ink-3 block pl-3">
+                  {setting.key} ={' '}
+                  {setting.value == null ? (
+                    '(value not shown)'
+                  ) : (
+                    <span className="font-mono">{setting.value}</span>
+                  )}
+                </span>
+              ))
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

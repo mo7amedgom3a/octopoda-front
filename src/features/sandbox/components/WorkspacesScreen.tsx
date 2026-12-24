@@ -118,7 +118,7 @@ export function WorkspacesScreen({ projectId }: { projectId: string }) {
                   <Link
                     to="/architectures/$architectureId/terminal"
                     params={{ architectureId: workspace.architectureId }}
-                    className="text-accent text-xs underline-offset-2 hover:underline"
+                    className="text-ink text-xs underline-offset-2 hover:underline"
                   >
                     {arcName ?? 'architecture'}
                   </Link>

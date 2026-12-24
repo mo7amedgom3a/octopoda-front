@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { expect, test } from '@playwright/test'
 
-import { importPlan, openStudio, seedArchitecture } from './helpers'
+import { importPlan, joinAsViewer, openStudio, seedArchitecture } from './helpers'
 
 const PLAN = readFileSync(
   new URL('../../octopoda-backend/examples/orders-infra/plan.json', import.meta.url),
@@ -85,7 +85,7 @@ test('FE-07: agent chat streams a run, proposes a change, and a question gets so
   ).newPage()
   await openStudio(
     viewer,
-    { ...s.session, role: 'viewer' },
+    await joinAsViewer(request, s),
     `${s.arcId}/agent?session=${new URL(chatUrl).searchParams.get('session')}`,
   )
   await expect(viewer.getByText(/^[\d,]+ tokens$/).last()).toBeVisible({ timeout: 20_000 })

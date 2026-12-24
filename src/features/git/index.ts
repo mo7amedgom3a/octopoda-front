@@ -2,6 +2,7 @@ export { GitScreen } from './components/GitScreen'
 export { ConnectPanel } from './components/ConnectPanel'
 export { OnboardingPanel } from './components/OnboardingPanel'
 export { SyncStateCard, SyncStateView } from './components/SyncStateCard'
+export { OwnCodeDialog } from './components/OwnCodeDialog'
 export { GitConflictNotice } from './components/GitConflictNotice'
 export {
   assessment,

@@ -15,7 +15,8 @@ import { Button } from '@/shared/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Skeleton } from '@/shared/ui/skeleton'
-import { useGraphStore } from '@/stores/graph'
+import { confirmOwnCode, editedByOps } from '@/services/own-code'
+import { type PublicOp, useGraphStore } from '@/stores/graph'
 
 import {
   compileOcto,
@@ -148,6 +149,7 @@ export function CodeView({ arcId }: { arcId: string }) {
 
   const save = async () => {
     if (!canSave || !current || !base) return
+    if (!(await confirmOwnCode(editedByOps(current.ops as PublicOp[])))) return
     setSaving(true)
     setNotice(null)
     const savedText = text

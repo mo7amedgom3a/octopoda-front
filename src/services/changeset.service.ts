@@ -35,6 +35,7 @@ import {
 } from '@/stores/graph'
 
 import { rememberOwnChangeSet } from './own-changes'
+import { confirmOwnCode, editedByActions } from './own-code'
 
 export const STALE = 'OCTO_WH_409_STALE_REVISION'
 export const CONFLICT = 'OCTO_WH_409_CONFLICT'
@@ -53,6 +54,7 @@ export type SubmitResult =
   | { ok: true; out: ActionsOut }
   | { ok: false; reason: 'invalid'; issues: ActionIssue[]; message: string; out?: ActionsOut }
   | { ok: false; reason: 'conflict'; changeSetId: string | null; message: string }
+  | { ok: false; reason: 'cancelled'; message: string }
   | { ok: false; reason: 'error'; error: unknown; message: string }
 
 interface SubmitOptions {
@@ -66,6 +68,8 @@ interface SubmitOptions {
   quiet?: boolean
   /** Re-apply on a stale revision even if someone changed the same fields ("Keep mine"). */
   force?: boolean
+  /** Skip the question about components defined in the person's own Terraform (undo). */
+  confirmed?: boolean
 }
 
 // --- graph loading -------------------------------------------------------------------------
@@ -124,6 +128,10 @@ export async function submitUiActions(
   actions: UiAction[],
   opts: SubmitOptions = {},
 ): Promise<SubmitResult> {
+  if (!opts.dryRun && !opts.confirmed && !(await confirmOwnCode(editedByActions(actions)))) {
+    return { ok: false, reason: 'cancelled', message: 'Nothing was changed.' }
+  }
+  // Read after the question: the graph may have moved while it was open.
   const store = useGraphStore.getState()
   const { arcId, committed } = store
   if (!arcId || !committed) {
@@ -313,6 +321,7 @@ export async function undo(): Promise<boolean> {
   if (!entry) return false
   const result = await submitUiActions(entry.inverse, {
     undoable: false,
+    confirmed: true,
     label: `Undo ${entry.label}`,
   })
   if (!result.ok) toast.error(`Couldn't undo: ${result.message}`)

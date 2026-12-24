@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { expect, test } from '@playwright/test'
 
-import { graphOf, openStudio, seedArchitecture } from './helpers'
+import { graphOf, joinAsViewer, openStudio, seedArchitecture } from './helpers'
 
 const PLAN = readFileSync(
   new URL('../../octopoda-backend/examples/orders-infra/plan.json', import.meta.url),
@@ -71,7 +71,7 @@ test('FE-10: import a Terraform plan → progress → report → review → acce
   const viewer = await (
     await browser.newContext({ viewport: { width: 1440, height: 1000 } })
   ).newPage()
-  await openStudio(viewer, { ...s.session, role: 'viewer' }, `${s.arcId}/imports`)
+  await openStudio(viewer, await joinAsViewer(request, s), `${s.arcId}/imports`)
   await expect(viewer.getByText('Importing needs the engineer role.')).toBeVisible()
   await expect(viewer.getByRole('button', { name: 'Choose file' })).toBeDisabled()
 })
