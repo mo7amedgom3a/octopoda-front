@@ -21,6 +21,11 @@ export function sendCanvasCommand(command: CanvasCommand) {
   for (const listener of listeners) listener(command)
 }
 
+/** Leave a command for the canvas that mounts next (the page is about to change). */
+export function queueCanvasCommand(command: CanvasCommand) {
+  pending = command
+}
+
 /** Subscribe the mounted canvas; a command that arrived before it mounted is delivered first. */
 export function listenCanvasCommands(listener: Listener): () => void {
   listeners.add(listener)

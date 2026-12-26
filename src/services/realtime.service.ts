@@ -69,6 +69,10 @@ export function routeEvent(qc: QueryClient, arcId: string, event: RealtimeEvent)
       inv(keys.layout(arcId))
       inv(keys.view(arcId))
       break
+    case 'pages.changed':
+      inv(keys.pages(arcId))
+      inv(keys.view(arcId))
+      break
     case 'proposal.created':
     case 'proposal.updated':
     case 'proposal.accepted':

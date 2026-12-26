@@ -20,6 +20,11 @@ interface CanvasUi {
   hoverEdge: string | null
   /** Where the person just put a node (absolute flow coords), until the view catches up. */
   overrides: Map<string, Override>
+  /** The page last open per architecture (a closed proposal returns to it). */
+  lastPage: Record<string, string>
+  setLastPage: (arcId: string, page: string) => void
+  /** Another page is about to be drawn: spots and hovers belong to the one that was. */
+  leavePage: () => void
   setPaletteOpen: (open: boolean) => void
   setDraggingKind: (kind: string | null) => void
   setDrop: (drop: CanvasUi['drop']) => void
@@ -41,6 +46,10 @@ export const useCanvasUi = create<CanvasUi>((set) => ({
   drop: null,
   hoverEdge: null,
   overrides: new Map(),
+  lastPage: {},
+  setLastPage: (arcId, page) =>
+    set((s) => (s.lastPage[arcId] === page ? s : { lastPage: { ...s.lastPage, [arcId]: page } })),
+  leavePage: () => set({ overrides: new Map(), drop: null, hoverEdge: null }),
   setPaletteOpen: (paletteOpen) => set({ paletteOpen }),
   setDraggingKind: (draggingKind) => set({ draggingKind }),
   setDrop: (drop) =>

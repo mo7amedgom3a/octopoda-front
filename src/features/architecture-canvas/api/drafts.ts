@@ -60,11 +60,11 @@ export const draftViewQuery = (arcId: string, draft: DraftOut | undefined) =>
   })
 
 /** Plan an arrangement with the engine alone (instant, no model). */
-export async function organizeNow(arcId: string, frame: FrameId) {
+export async function organizeNow(arcId: string, page: string, frame: FrameId) {
   return unwrap(
     createDraftV1ArchitecturesArchitectureLayoutDraftsPost({
       path: { architecture: arcId },
-      body: { intent: { direction: 'LR', frame } },
+      body: { intent: { direction: 'LR', frame }, viewId: page },
       throwOnError: true,
     }),
   )

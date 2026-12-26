@@ -295,3 +295,22 @@ export async function bindLocalRepository(
       ).files,
   }
 }
+
+/**
+ * Everything canvas pages and drawings must never change: the graph, the versions, the `.octo`
+ * text, the Terraform, the cost and the findings. Compare two snapshots with `toEqual`.
+ */
+export async function invariants(request: APIRequestContext, s: Pick<Seeded, 'headers' | 'arcId'>) {
+  const base = `/v1/architectures/${s.arcId}`
+  // `null` where nothing was computed yet (no estimate before the first scan).
+  const read = async (path: string) => {
+    const res = await request.get(`${API}${base}${path}`, { headers: s.headers })
+    if (res.status() === 404) return null
+    if (!res.ok()) throw new Error(`GET ${path} ${res.status()}: ${await res.text()}`)
+    return (await res.json()) as unknown
+  }
+  const [graph, versions, dsl, terraform, cost, findings] = await Promise.all(
+    ['/graph', '/versions', '/dsl', '/terraform', '/estimate', '/findings'].map(read),
+  )
+  return { graph, versions, dsl, terraform, cost, findings }
+}

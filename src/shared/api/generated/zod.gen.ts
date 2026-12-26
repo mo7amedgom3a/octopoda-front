@@ -210,6 +210,15 @@ export const zAgentCatalogOut = z.object({
 });
 
 /**
+ * Align
+ */
+export const zAlign = z.enum([
+    'left',
+    'center',
+    'right'
+]);
+
+/**
  * ApplyScenarioOut
  */
 export const zApplyScenarioOut = z.object({
@@ -577,7 +586,9 @@ export const zConnectionOut = z.object({
     toId: z.string(),
     intent: z.string(),
     label: z.string(),
-    folded: z.boolean().optional().default(false)
+    folded: z.boolean().optional().default(false),
+    derived: z.boolean().optional().default(false),
+    step: z.int().nullish()
 });
 
 /**
@@ -1083,13 +1094,31 @@ export const zHclModuleOut = z.object({
 });
 
 /**
+ * IconPackOut
+ *
+ * An open icon pack and its credits (licence, author, source).
+ */
+export const zIconPackOut = z.object({
+    id: z.string(),
+    title: z.string(),
+    version: z.string(),
+    icons: z.int(),
+    license: z.string(),
+    licenseUrl: z.string(),
+    author: z.string(),
+    sourceUrl: z.string(),
+    note: z.string().nullable()
+});
+
+/**
  * IconSet
  */
 export const zIconSet = z.enum([
     'service',
     'resource',
     'group',
-    'category'
+    'category',
+    'presentation'
 ]);
 
 /**
@@ -1120,6 +1149,8 @@ export const zIconOut = z.object({
     prefix: z.string(),
     sourcePrefix: z.string(),
     release: z.iso.date(),
+    pack: z.string().nullable(),
+    license: z.string().nullable(),
     url: z.string().nullable(),
     variants: z.array(zIconVariantOut)
 });
@@ -1250,6 +1281,24 @@ export const zEdgeAddIn = z.object({
     op: z.literal('edge.add').optional().default('edge.add'),
     edge: zEdgeDraftIn
 });
+
+/**
+ * ItemAnchor
+ */
+export const zItemAnchor = z.object({
+    component: z.string().regex(/^cmp_[0-9A-Z]{26}$/),
+    dx: z.number().gte(-1000000).lte(1000000),
+    dy: z.number().gte(-1000000).lte(1000000)
+});
+
+/**
+ * ItemType
+ */
+export const zItemType = z.enum([
+    'icon',
+    'text',
+    'shape'
+]);
 
 /**
  * KindConnectionOut
@@ -1495,6 +1544,15 @@ export const zGraphOut = z.object({
     components: z.array(zComponentOut),
     connections: z.array(zEdgeOut)
 });
+
+/**
+ * LineStyle
+ */
+export const zLineStyle = z.enum([
+    'solid',
+    'dashed',
+    'dotted'
+]);
 
 /**
  * Locals
@@ -1751,6 +1809,55 @@ export const zPaddingOut = z.object({
     right: z.number().optional().default(24),
     bottom: z.number().optional().default(24),
     left: z.number().optional().default(24)
+});
+
+/**
+ * PageContentIn
+ *
+ * What a custom page shows: everything, or these components and the containers they are in.
+ */
+export const zPageContentIn = z.object({
+    all: z.boolean().optional().default(false),
+    components: z.array(z.string().regex(/^cmp_[0-9A-Z]{26}$/)).max(1000).optional()
+});
+
+/**
+ * CreatePageIn
+ */
+export const zCreatePageIn = z.object({
+    title: z.string().min(1).max(80),
+    content: zPageContentIn.optional()
+});
+
+/**
+ * PageContentOut
+ */
+export const zPageContentOut = z.object({
+    all: z.boolean().optional().default(false),
+    components: z.array(z.string()).optional()
+});
+
+/**
+ * PageKind
+ */
+export const zPageKind = z.enum([
+    'main',
+    'network',
+    'iam',
+    'dependencies',
+    'request_flow',
+    'custom'
+]);
+
+/**
+ * PageOut
+ */
+export const zPageOut = z.object({
+    id: z.string(),
+    title: z.string(),
+    kind: zPageKind,
+    builtin: z.boolean(),
+    content: zPageContentOut.nullish()
 });
 
 /**
@@ -2300,6 +2407,15 @@ export const zOrgOut = z.object({
 });
 
 /**
+ * Routing
+ */
+export const zRouting = z.enum([
+    'straight',
+    'elbow',
+    'curved'
+]);
+
+/**
  * RuleCountOut
  */
 export const zRuleCountOut = z.object({
@@ -2531,6 +2647,17 @@ export const zSecuritySummaryOut = z.object({
 });
 
 /**
+ * ShapeKind
+ */
+export const zShapeKind = z.enum([
+    'rectangle',
+    'rounded',
+    'ellipse',
+    'diamond',
+    'note'
+]);
+
+/**
  * Side
  */
 export const zSide = z.enum([
@@ -2539,6 +2666,20 @@ export const zSide = z.enum([
     'bottom',
     'left'
 ]);
+
+/**
+ * ConnectorEnd
+ *
+ * Attached to a drawing item or to a component, or free. ``x``/``y`` are where it was last
+ * drawn: they place a free end, and an end whose component is gone.
+ */
+export const zConnectorEnd = z.object({
+    x: z.number().gte(-1000000).lte(1000000),
+    y: z.number().gte(-1000000).lte(1000000),
+    item: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).nullish(),
+    component: z.string().regex(/^cmp_[0-9A-Z]{26}$/).nullish(),
+    side: zSide.nullish()
+});
 
 /**
  * EdgeLayout
@@ -3035,6 +3176,92 @@ export const zTokenPageOut = z.object({
 });
 
 /**
+ * Tone
+ *
+ * Colours are named, so a drawing follows the studio's light and dark themes.
+ */
+export const zTone = z.enum([
+    'none',
+    'neutral',
+    'blue',
+    'green',
+    'amber',
+    'red',
+    'purple'
+]);
+
+/**
+ * DrawingConnector
+ */
+export const zDrawingConnector = z.object({
+    id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+    source: zConnectorEnd,
+    target: zConnectorEnd,
+    label: z.string().max(160).optional().default(''),
+    startArrow: z.boolean().optional().default(false),
+    endArrow: z.boolean().optional().default(true),
+    line: zLineStyle.optional().default('solid'),
+    routing: zRouting.optional().default('elbow'),
+    waypoints: z.array(zPoint).max(50).optional(),
+    tone: zTone.optional().default('neutral'),
+    z: z.int().gte(-10000).lte(10000).optional().default(0)
+});
+
+/**
+ * ItemStyle
+ */
+export const zItemStyle = z.object({
+    fill: zTone.optional().default('none'),
+    stroke: zTone.optional().default('neutral'),
+    text: zTone.optional().default('neutral'),
+    line: zLineStyle.optional().default('solid'),
+    fontSize: z.int().gte(8).lte(96).optional().default(14),
+    bold: z.boolean().optional().default(false),
+    align: zAlign.optional().default('center')
+});
+
+/**
+ * DrawingItem
+ */
+export const zDrawingItem = z.object({
+    id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+    type: zItemType,
+    x: z.number().gte(-1000000).lte(1000000),
+    y: z.number().gte(-1000000).lte(1000000),
+    width: z.number().gt(0).lte(20000),
+    height: z.number().gt(0).lte(20000),
+    rotation: z.number().gte(-360).lte(360).optional().default(0),
+    z: z.int().gte(-10000).lte(10000).optional().default(0),
+    locked: z.boolean().optional().default(false),
+    group: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/).nullish(),
+    icon: z.string().regex(/^[a-z0-9][a-z0-9\/._-]{0,254}$/).nullish(),
+    shape: zShapeKind.nullish(),
+    text: z.string().max(4000).optional().default(''),
+    style: zItemStyle.optional(),
+    anchor: zItemAnchor.nullish()
+});
+
+/**
+ * DrawingOut
+ */
+export const zDrawingOut = z.object({
+    revision: z.int(),
+    items: z.array(zDrawingItem),
+    connectors: z.array(zDrawingConnector)
+});
+
+/**
+ * PutDrawingIn
+ *
+ * The page's whole drawing, made from ``expectedRevision`` (0: nothing was drawn yet).
+ */
+export const zPutDrawingIn = z.object({
+    expectedRevision: z.int().gte(0),
+    items: z.array(zDrawingItem).max(500).optional(),
+    connectors: z.array(zDrawingConnector).max(1000).optional()
+});
+
+/**
  * TornadoOut
  */
 export const zTornadoOut = z.object({
@@ -3153,6 +3380,15 @@ export const zUpdateIn = z.object({
     config: z.record(z.string(), z.unknown()).optional(),
     name: z.string().max(200).nullish(),
     handle: z.string().max(128).nullish()
+});
+
+/**
+ * UpdatePageIn
+ */
+export const zUpdatePageIn = z.object({
+    title: z.string().min(1).max(80).nullish(),
+    position: z.int().gte(0).lte(1000).nullish(),
+    content: zPageContentIn.nullish()
 });
 
 /**
@@ -3487,6 +3723,26 @@ export const zViewDiagnosticOut = z.object({
 });
 
 /**
+ * ViewDrawingOut
+ */
+export const zViewDrawingOut = z.object({
+    revision: z.int(),
+    items: z.array(zDrawingItem),
+    connectors: z.array(zDrawingConnector),
+    icons: z.record(z.string(), z.string().nullable()).optional()
+});
+
+/**
+ * ViewPageOut
+ */
+export const zViewPageOut = z.object({
+    id: z.string(),
+    title: z.string(),
+    kind: zPageKind,
+    tree: z.boolean().optional().default(false)
+});
+
+/**
  * Viewport
  */
 export const zViewport = z.object({
@@ -3693,7 +3949,10 @@ export const zViewOut = z.object({
     zones: z.array(zZoneOut).optional(),
     board: zBoardOut.nullish(),
     hidden: z.array(z.string()).optional(),
-    folded: z.array(z.string()).optional()
+    folded: z.array(z.string()).optional(),
+    page: zViewPageOut,
+    totalComponents: z.int().optional().default(0),
+    drawing: zViewDrawingOut.nullish()
 });
 
 /**
@@ -4377,6 +4636,7 @@ export const zUpdateArchitectureV1ArchitecturesArchitecturePatchResponse = zArch
 export const zListIconsV1CatalogIconsGetQuery = z.object({
     provider: z.string().nullish(),
     set: zIconSet.nullish(),
+    pack: z.string().max(32).nullish(),
     category: z.string().nullish(),
     q: z.string().max(100).nullish(),
     limit: z.int().gte(1).lte(500).optional().default(100),
@@ -4387,6 +4647,13 @@ export const zListIconsV1CatalogIconsGetQuery = z.object({
  * Successful Response
  */
 export const zListIconsV1CatalogIconsGetResponse = zIconPageOut;
+
+/**
+ * Response List Icon Packs V1 Catalog Icon Packs Get
+ *
+ * Successful Response
+ */
+export const zListIconPacksV1CatalogIconPacksGetResponse = z.array(zIconPackOut);
 
 export const zGetIconV1CatalogIconsKeyGetPath = z.object({
     key: z.string()
@@ -4593,6 +4860,65 @@ export const zPutLayoutV1ArchitecturesArchitectureLayoutPutQuery = z.object({
  * Successful Response
  */
 export const zPutLayoutV1ArchitecturesArchitectureLayoutPutResponse = zLayoutOut;
+
+export const zPutDrawingV1ArchitecturesArchitectureDrawingPutBody = zPutDrawingIn;
+
+export const zPutDrawingV1ArchitecturesArchitectureDrawingPutPath = z.object({
+    architecture: z.string().min(1).max(64)
+});
+
+export const zPutDrawingV1ArchitecturesArchitectureDrawingPutQuery = z.object({
+    view: z.string().max(64).optional().default('default')
+});
+
+/**
+ * Successful Response
+ */
+export const zPutDrawingV1ArchitecturesArchitectureDrawingPutResponse = zDrawingOut;
+
+export const zListPagesV1ArchitecturesArchitecturePagesGetPath = z.object({
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Response List Pages V1 Architectures  Architecture  Pages Get
+ *
+ * Successful Response
+ */
+export const zListPagesV1ArchitecturesArchitecturePagesGetResponse = z.array(zPageOut);
+
+export const zCreatePageV1ArchitecturesArchitecturePagesPostBody = zCreatePageIn;
+
+export const zCreatePageV1ArchitecturesArchitecturePagesPostPath = z.object({
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zCreatePageV1ArchitecturesArchitecturePagesPostResponse = zPageOut;
+
+export const zDeletePageV1ArchitecturesArchitecturePagesPageDeletePath = z.object({
+    page: z.string().min(1).max(64),
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zDeletePageV1ArchitecturesArchitecturePagesPageDeleteResponse = z.void();
+
+export const zUpdatePageV1ArchitecturesArchitecturePagesPagePatchBody = zUpdatePageIn;
+
+export const zUpdatePageV1ArchitecturesArchitecturePagesPagePatchPath = z.object({
+    page: z.string().min(1).max(64),
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zUpdatePageV1ArchitecturesArchitecturePagesPagePatchResponse = zPageOut;
 
 export const zListVersionsV1ArchitecturesArchitectureVersionsGetPath = z.object({
     architecture: z.string().min(1).max(64)

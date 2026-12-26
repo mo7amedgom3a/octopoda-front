@@ -17,6 +17,8 @@ export const keys = {
   adapters: () => ['adapters'] as const,
 
   view: (arcId: string) => ['view', arcId] as const,
+  /** Canvas pages (the tabs); a page's drawing is under `view`. */
+  pages: (arcId: string) => ['pages', arcId] as const,
   graph: (arcId: string) => ['graph', arcId] as const,
   layout: (arcId: string) => ['layout', arcId] as const,
   dsl: (arcId: string) => ['dsl', arcId] as const,
@@ -31,7 +33,9 @@ export const keys = {
   template: (slug: string) => ['template', slug] as const,
 
   catalogKinds: () => ['catalog', 'kinds'] as const,
-  catalogIcons: () => ['catalog', 'icons'] as const,
+  catalogIcons: (params?: Params) =>
+    (params ? ['catalog', 'icons', params] : ['catalog', 'icons']) as readonly unknown[],
+  iconPacks: () => ['catalog', 'icon-packs'] as const,
 
   proposals: (arcId: string, params?: Params) => ['proposals', arcId, params ?? {}] as const,
   proposal: (proposalId: string) => ['proposal', proposalId] as const,

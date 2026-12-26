@@ -58,6 +58,7 @@ export const createGraphSlice: StateCreator<
       s.pending = []
       s.conflict = null
       s.undoStack = []
+      s.redoStack = []
       s.selection = { ids: [], hoverId: null, focusId: null }
     })
   },

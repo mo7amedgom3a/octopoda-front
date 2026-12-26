@@ -16,10 +16,7 @@ import {
   listFindingsV1ArchitecturesArchitectureFindingsGet,
   unwrap,
 } from '@/shared/api/sdk'
-import type {
-  AppModulesEvidenceApiSchemasEstimateOut,
-  FindingOut,
-} from '@/shared/api/sdk'
+import type { AppModulesEvidenceApiSchemasEstimateOut, FindingOut } from '@/shared/api/sdk'
 
 const RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 }
 
@@ -41,10 +38,7 @@ export function buildEvidenceBadges(
     if (!finding.componentId) continue
     const item = badge(finding.componentId)
     item.findings += 1
-    if (
-      item.severity === null ||
-      (RANK[finding.severity] ?? 99) < (RANK[item.severity] ?? 99)
-    ) {
+    if (item.severity === null || (RANK[finding.severity] ?? 99) < (RANK[item.severity] ?? 99)) {
       item.severity = finding.severity
     }
   }

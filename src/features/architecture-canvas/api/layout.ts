@@ -8,7 +8,7 @@ import type { LayoutBox } from '@/canvas/layout/elk'
  * Save a whole computed layout (every node pinned). Layout writes never bump the graph revision.
  * Tidy up re-places everything, so an organized layout's zones, board and hidden list go with it.
  */
-export async function saveLayout(arcId: string, boxes: Map<string, LayoutBox>) {
+export async function saveLayout(arcId: string, page: string, boxes: Map<string, LayoutBox>) {
   const nodes = Object.fromEntries(
     [...boxes].map(([id, b]) => [
       id,
@@ -23,6 +23,7 @@ export async function saveLayout(arcId: string, boxes: Map<string, LayoutBox>) {
   await unwrap(
     putLayoutV1ArchitecturesArchitectureLayoutPut({
       path: { architecture: arcId },
+      query: { view: page },
       body: { nodes, hidden: [], zones: [], board: {} },
       throwOnError: true,
     }),

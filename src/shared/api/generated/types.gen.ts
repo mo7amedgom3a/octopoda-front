@@ -708,6 +708,11 @@ export type AgentToolSpecOut = {
 };
 
 /**
+ * Align
+ */
+export type Align = 'left' | 'center' | 'right';
+
+/**
  * ApplyResultOut
  */
 export type ApplyResultOut = {
@@ -2175,6 +2180,40 @@ export type ConnectionOut = {
      * Folded
      */
     folded?: boolean;
+    /**
+     * Derived
+     */
+    derived?: boolean;
+    /**
+     * Step
+     */
+    step?: number | null;
+};
+
+/**
+ * ConnectorEnd
+ *
+ * Attached to a drawing item or to a component, or free. ``x``/``y`` are where it was last
+ * drawn: they place a free end, and an end whose component is gone.
+ */
+export type ConnectorEnd = {
+    /**
+     * X
+     */
+    x: number;
+    /**
+     * Y
+     */
+    y: number;
+    /**
+     * Item
+     */
+    item?: string | null;
+    /**
+     * Component
+     */
+    component?: string | null;
+    side?: Side | null;
 };
 
 /**
@@ -2480,6 +2519,17 @@ export type CreateOrgIn = {
      * Slug
      */
     slug?: string | null;
+};
+
+/**
+ * CreatePageIn
+ */
+export type CreatePageIn = {
+    /**
+     * Title
+     */
+    title: string;
+    content?: PageContentIn;
 };
 
 /**
@@ -2943,6 +2993,113 @@ export type DraftSummaryOut = {
      * Createdat
      */
     createdAt: string;
+};
+
+/**
+ * DrawingConnector
+ */
+export type DrawingConnector = {
+    /**
+     * Id
+     */
+    id: string;
+    source: ConnectorEnd;
+    target: ConnectorEnd;
+    /**
+     * Label
+     */
+    label?: string;
+    /**
+     * Startarrow
+     */
+    startArrow?: boolean;
+    /**
+     * Endarrow
+     */
+    endArrow?: boolean;
+    line?: LineStyle;
+    routing?: Routing;
+    /**
+     * Waypoints
+     */
+    waypoints?: Array<Point>;
+    tone?: Tone;
+    /**
+     * Z
+     */
+    z?: number;
+};
+
+/**
+ * DrawingItem
+ */
+export type DrawingItem = {
+    /**
+     * Id
+     */
+    id: string;
+    type: ItemType;
+    /**
+     * X
+     */
+    x: number;
+    /**
+     * Y
+     */
+    y: number;
+    /**
+     * Width
+     */
+    width: number;
+    /**
+     * Height
+     */
+    height: number;
+    /**
+     * Rotation
+     */
+    rotation?: number;
+    /**
+     * Z
+     */
+    z?: number;
+    /**
+     * Locked
+     */
+    locked?: boolean;
+    /**
+     * Group
+     */
+    group?: string | null;
+    /**
+     * Icon
+     */
+    icon?: string | null;
+    shape?: ShapeKind | null;
+    /**
+     * Text
+     */
+    text?: string;
+    style?: ItemStyle;
+    anchor?: ItemAnchor | null;
+};
+
+/**
+ * DrawingOut
+ */
+export type DrawingOut = {
+    /**
+     * Revision
+     */
+    revision: number;
+    /**
+     * Items
+     */
+    items: Array<DrawingItem>;
+    /**
+     * Connectors
+     */
+    connectors: Array<DrawingConnector>;
 };
 
 /**
@@ -3940,6 +4097,14 @@ export type IconOut = {
      */
     release: string;
     /**
+     * Pack
+     */
+    pack: string | null;
+    /**
+     * License
+     */
+    license: string | null;
+    /**
      * Url
      */
     url: string | null;
@@ -3947,6 +4112,50 @@ export type IconOut = {
      * Variants
      */
     variants: Array<IconVariantOut>;
+};
+
+/**
+ * IconPackOut
+ *
+ * An open icon pack and its credits (licence, author, source).
+ */
+export type IconPackOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Version
+     */
+    version: string;
+    /**
+     * Icons
+     */
+    icons: number;
+    /**
+     * License
+     */
+    license: string;
+    /**
+     * Licenseurl
+     */
+    licenseUrl: string;
+    /**
+     * Author
+     */
+    author: string;
+    /**
+     * Sourceurl
+     */
+    sourceUrl: string;
+    /**
+     * Note
+     */
+    note: string | null;
 };
 
 /**
@@ -3966,7 +4175,7 @@ export type IconPageOut = {
 /**
  * IconSet
  */
-export type IconSet = 'service' | 'resource' | 'group' | 'category';
+export type IconSet = 'service' | 'resource' | 'group' | 'category' | 'presentation';
 
 /**
  * IconVariantOut
@@ -4201,6 +4410,48 @@ export type InstallationOut = {
  * publish→publishes_to, subscribe→subscribes_to, connect→routes_to/egress_to.
  */
 export type Intent = 'routes_to' | 'invokes' | 'reads_from' | 'writes_to' | 'reads_writes' | 'triggers' | 'publishes_to' | 'subscribes_to' | 'uses_identity' | 'secured_by' | 'egress_to';
+
+/**
+ * ItemAnchor
+ */
+export type ItemAnchor = {
+    /**
+     * Component
+     */
+    component: string;
+    /**
+     * Dx
+     */
+    dx: number;
+    /**
+     * Dy
+     */
+    dy: number;
+};
+
+/**
+ * ItemStyle
+ */
+export type ItemStyle = {
+    fill?: Tone;
+    stroke?: Tone;
+    text?: Tone;
+    line?: LineStyle;
+    /**
+     * Fontsize
+     */
+    fontSize?: number;
+    /**
+     * Bold
+     */
+    bold?: boolean;
+    align?: Align;
+};
+
+/**
+ * ItemType
+ */
+export type ItemType = 'icon' | 'text' | 'shape';
 
 /**
  * KindConnectionOut
@@ -4779,6 +5030,11 @@ export type LeverOut = {
  * Lifecycle
  */
 export type Lifecycle = 'proposed' | 'active' | 'deprecated' | 'deleted';
+
+/**
+ * LineStyle
+ */
+export type LineStyle = 'solid' | 'dashed' | 'dotted';
 
 /**
  * Locals
@@ -5445,6 +5701,61 @@ export type PaddingOut = {
 };
 
 /**
+ * PageContentIn
+ *
+ * What a custom page shows: everything, or these components and the containers they are in.
+ */
+export type PageContentIn = {
+    /**
+     * All
+     */
+    all?: boolean;
+    /**
+     * Components
+     */
+    components?: Array<string>;
+};
+
+/**
+ * PageContentOut
+ */
+export type PageContentOut = {
+    /**
+     * All
+     */
+    all?: boolean;
+    /**
+     * Components
+     */
+    components?: Array<string>;
+};
+
+/**
+ * PageKind
+ */
+export type PageKind = 'main' | 'network' | 'iam' | 'dependencies' | 'request_flow' | 'custom';
+
+/**
+ * PageOut
+ */
+export type PageOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    kind: PageKind;
+    /**
+     * Builtin
+     */
+    builtin: boolean;
+    content?: PageContentOut | null;
+};
+
+/**
  * ParentOut
  */
 export type ParentOut = {
@@ -6088,6 +6399,26 @@ export type PullRequestOut = {
 };
 
 /**
+ * PutDrawingIn
+ *
+ * The page's whole drawing, made from ``expectedRevision`` (0: nothing was drawn yet).
+ */
+export type PutDrawingIn = {
+    /**
+     * Expectedrevision
+     */
+    expectedRevision: number;
+    /**
+     * Items
+     */
+    items?: Array<DrawingItem>;
+    /**
+     * Connectors
+     */
+    connectors?: Array<DrawingConnector>;
+};
+
+/**
  * PutLayoutIn
  *
  * Every field is optional: omitted means "keep what is stored" (a debounced drag saves nodes).
@@ -6513,6 +6844,11 @@ export type RevisionOut = {
  * Role
  */
 export type Role = 'owner' | 'admin' | 'engineer' | 'viewer';
+
+/**
+ * Routing
+ */
+export type Routing = 'straight' | 'elbow' | 'curved';
 
 /**
  * RuleCountOut
@@ -6999,6 +7335,11 @@ export type SeverityCountsOut = {
      */
     total?: number;
 };
+
+/**
+ * ShapeKind
+ */
+export type ShapeKind = 'rectangle' | 'rounded' | 'ellipse' | 'diamond' | 'note';
 
 /**
  * Side
@@ -8002,6 +8343,13 @@ export type TokenPageOut = {
 };
 
 /**
+ * Tone
+ *
+ * Colours are named, so a drawing follows the studio's light and dark themes.
+ */
+export type Tone = 'none' | 'neutral' | 'blue' | 'green' | 'amber' | 'red' | 'purple';
+
+/**
  * TornadoOut
  */
 export type TornadoOut = {
@@ -8155,6 +8503,21 @@ export type UpdateIn = {
      * Handle
      */
     handle?: string | null;
+};
+
+/**
+ * UpdatePageIn
+ */
+export type UpdatePageIn = {
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Position
+     */
+    position?: number | null;
+    content?: PageContentIn | null;
 };
 
 /**
@@ -8542,6 +8905,30 @@ export type ViewDiagnosticOut = {
 };
 
 /**
+ * ViewDrawingOut
+ */
+export type ViewDrawingOut = {
+    /**
+     * Revision
+     */
+    revision: number;
+    /**
+     * Items
+     */
+    items: Array<DrawingItem>;
+    /**
+     * Connectors
+     */
+    connectors: Array<DrawingConnector>;
+    /**
+     * Icons
+     */
+    icons?: {
+        [key: string]: string | null;
+    };
+};
+
+/**
  * ViewOut
  */
 export type ViewOut = {
@@ -8610,6 +8997,31 @@ export type ViewOut = {
      * Folded
      */
     folded?: Array<string>;
+    page: ViewPageOut;
+    /**
+     * Totalcomponents
+     */
+    totalComponents?: number;
+    drawing?: ViewDrawingOut | null;
+};
+
+/**
+ * ViewPageOut
+ */
+export type ViewPageOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Title
+     */
+    title: string;
+    kind: PageKind;
+    /**
+     * Tree
+     */
+    tree?: boolean;
 };
 
 /**
@@ -9823,13 +10235,19 @@ export type ListIconsV1CatalogIconsGetData = {
          */
         set?: IconSet | null;
         /**
+         * Pack
+         *
+         * an open pack: lucide, tabler…
+         */
+        pack?: string | null;
+        /**
          * Category
          */
         category?: string | null;
         /**
          * Q
          *
-         * search name, service or key
+         * every word: name, service, key or keyword
          */
         q?: string | null;
         /**
@@ -9861,6 +10279,24 @@ export type ListIconsV1CatalogIconsGetResponses = {
 };
 
 export type ListIconsV1CatalogIconsGetResponse = ListIconsV1CatalogIconsGetResponses[keyof ListIconsV1CatalogIconsGetResponses];
+
+export type ListIconPacksV1CatalogIconPacksGetData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/catalog/icon-packs';
+};
+
+export type ListIconPacksV1CatalogIconPacksGetResponses = {
+    /**
+     * Response List Icon Packs V1 Catalog Icon Packs Get
+     *
+     * Successful Response
+     */
+    200: Array<IconPackOut>;
+};
+
+export type ListIconPacksV1CatalogIconPacksGetResponse = ListIconPacksV1CatalogIconPacksGetResponses[keyof ListIconPacksV1CatalogIconPacksGetResponses];
 
 export type GetIconV1CatalogIconsKeyGetData = {
     body?: never;
@@ -10542,6 +10978,187 @@ export type PutLayoutV1ArchitecturesArchitectureLayoutPutResponses = {
 };
 
 export type PutLayoutV1ArchitecturesArchitectureLayoutPutResponse = PutLayoutV1ArchitecturesArchitectureLayoutPutResponses[keyof PutLayoutV1ArchitecturesArchitectureLayoutPutResponses];
+
+export type PutDrawingV1ArchitecturesArchitectureDrawingPutData = {
+    body: PutDrawingIn;
+    path: {
+        /**
+         * Architecture
+         *
+         * Architecture public id (arc_…)
+         */
+        architecture: string;
+    };
+    query?: {
+        /**
+         * View
+         *
+         * Named view (default: 'default')
+         */
+        view?: string;
+    };
+    url: '/v1/architectures/{architecture}/drawing';
+};
+
+export type PutDrawingV1ArchitecturesArchitectureDrawingPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PutDrawingV1ArchitecturesArchitectureDrawingPutError = PutDrawingV1ArchitecturesArchitectureDrawingPutErrors[keyof PutDrawingV1ArchitecturesArchitectureDrawingPutErrors];
+
+export type PutDrawingV1ArchitecturesArchitectureDrawingPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: DrawingOut;
+};
+
+export type PutDrawingV1ArchitecturesArchitectureDrawingPutResponse = PutDrawingV1ArchitecturesArchitectureDrawingPutResponses[keyof PutDrawingV1ArchitecturesArchitectureDrawingPutResponses];
+
+export type ListPagesV1ArchitecturesArchitecturePagesGetData = {
+    body?: never;
+    path: {
+        /**
+         * Architecture
+         *
+         * Architecture public id (arc_…)
+         */
+        architecture: string;
+    };
+    query?: never;
+    url: '/v1/architectures/{architecture}/pages';
+};
+
+export type ListPagesV1ArchitecturesArchitecturePagesGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ListPagesV1ArchitecturesArchitecturePagesGetError = ListPagesV1ArchitecturesArchitecturePagesGetErrors[keyof ListPagesV1ArchitecturesArchitecturePagesGetErrors];
+
+export type ListPagesV1ArchitecturesArchitecturePagesGetResponses = {
+    /**
+     * Response List Pages V1 Architectures  Architecture  Pages Get
+     *
+     * Successful Response
+     */
+    200: Array<PageOut>;
+};
+
+export type ListPagesV1ArchitecturesArchitecturePagesGetResponse = ListPagesV1ArchitecturesArchitecturePagesGetResponses[keyof ListPagesV1ArchitecturesArchitecturePagesGetResponses];
+
+export type CreatePageV1ArchitecturesArchitecturePagesPostData = {
+    body: CreatePageIn;
+    path: {
+        /**
+         * Architecture
+         *
+         * Architecture public id (arc_…)
+         */
+        architecture: string;
+    };
+    query?: never;
+    url: '/v1/architectures/{architecture}/pages';
+};
+
+export type CreatePageV1ArchitecturesArchitecturePagesPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreatePageV1ArchitecturesArchitecturePagesPostError = CreatePageV1ArchitecturesArchitecturePagesPostErrors[keyof CreatePageV1ArchitecturesArchitecturePagesPostErrors];
+
+export type CreatePageV1ArchitecturesArchitecturePagesPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: PageOut;
+};
+
+export type CreatePageV1ArchitecturesArchitecturePagesPostResponse = CreatePageV1ArchitecturesArchitecturePagesPostResponses[keyof CreatePageV1ArchitecturesArchitecturePagesPostResponses];
+
+export type DeletePageV1ArchitecturesArchitecturePagesPageDeleteData = {
+    body?: never;
+    path: {
+        /**
+         * Page
+         *
+         * Page id (page-…)
+         */
+        page: string;
+        /**
+         * Architecture
+         *
+         * Architecture public id (arc_…)
+         */
+        architecture: string;
+    };
+    query?: never;
+    url: '/v1/architectures/{architecture}/pages/{page}';
+};
+
+export type DeletePageV1ArchitecturesArchitecturePagesPageDeleteErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DeletePageV1ArchitecturesArchitecturePagesPageDeleteError = DeletePageV1ArchitecturesArchitecturePagesPageDeleteErrors[keyof DeletePageV1ArchitecturesArchitecturePagesPageDeleteErrors];
+
+export type DeletePageV1ArchitecturesArchitecturePagesPageDeleteResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeletePageV1ArchitecturesArchitecturePagesPageDeleteResponse = DeletePageV1ArchitecturesArchitecturePagesPageDeleteResponses[keyof DeletePageV1ArchitecturesArchitecturePagesPageDeleteResponses];
+
+export type UpdatePageV1ArchitecturesArchitecturePagesPagePatchData = {
+    body: UpdatePageIn;
+    path: {
+        /**
+         * Page
+         *
+         * Page id (page-…)
+         */
+        page: string;
+        /**
+         * Architecture
+         *
+         * Architecture public id (arc_…)
+         */
+        architecture: string;
+    };
+    query?: never;
+    url: '/v1/architectures/{architecture}/pages/{page}';
+};
+
+export type UpdatePageV1ArchitecturesArchitecturePagesPagePatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UpdatePageV1ArchitecturesArchitecturePagesPagePatchError = UpdatePageV1ArchitecturesArchitecturePagesPagePatchErrors[keyof UpdatePageV1ArchitecturesArchitecturePagesPagePatchErrors];
+
+export type UpdatePageV1ArchitecturesArchitecturePagesPagePatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: PageOut;
+};
+
+export type UpdatePageV1ArchitecturesArchitecturePagesPagePatchResponse = UpdatePageV1ArchitecturesArchitecturePagesPagePatchResponses[keyof UpdatePageV1ArchitecturesArchitecturePagesPagePatchResponses];
 
 export type ListVersionsV1ArchitecturesArchitectureVersionsGetData = {
     body?: never;

@@ -36,25 +36,45 @@ export function pruneConfirmed(s: GraphStore, revision: number) {
  */
 export type ConflictState =
   | { kind: 'server'; changeSetId: string; message: string; paths: string[] }
-  | { kind: 'stale'; actions: UiAction[]; label: string; message: string; paths: string[] }
+  | {
+      kind: 'stale'
+      actions: UiAction[]
+      label: string
+      /** The canvas page the edit was made on. */
+      viewId?: string
+      message: string
+      paths: string[]
+    }
 
 export interface UndoEntry {
   label: string
   inverse: UiAction[]
+  /** The edit itself, to do it again after an undo; `idMap` names what it created. */
+  actions?: UiAction[]
+  idMap?: Record<string, string>
+  viewId?: string
+  /** When it was done (or undone), to order it with the drawing's own history. */
+  at: number
 }
 
 export interface PendingSlice {
   pending: PendingEntry[]
   conflict: ConflictState | null
   undoStack: UndoEntry[]
+  redoStack: UndoEntry[]
   addPending: (entry: PendingEntry) => void
   /** The server applied it at `revision`; keep drawing it until the committed graph catches up. */
   confirmPending: (id: string, revision: number, idMap: Record<string, string>) => void
   /** Roll back: stop drawing the entry. */
   dropPending: (id: string) => void
   setConflict: (conflict: ConflictState | null) => void
-  pushUndo: (entry: UndoEntry) => void
+  /** A new edit forgets what was undone; doing one again (`redone`) keeps the rest. */
+  pushUndo: (entry: Omit<UndoEntry, 'at'>, redone?: boolean) => void
   popUndo: () => UndoEntry | undefined
+  pushRedo: (entry: UndoEntry) => void
+  popRedo: () => UndoEntry | undefined
+  /** An added component gets a new id when it is added again: later steps follow it. */
+  renameInRedo: (from: string, to: string) => void
 }
 
 const UNDO_LIMIT = 50
@@ -68,6 +88,7 @@ export const createPendingSlice: StateCreator<
   pending: [],
   conflict: null,
   undoStack: [],
+  redoStack: [],
 
   addPending: (entry) =>
     set((s) => {
@@ -93,10 +114,11 @@ export const createPendingSlice: StateCreator<
       s.conflict = conflict
     }),
 
-  pushUndo: (entry) =>
+  pushUndo: (entry, redone = false) =>
     set((s) => {
-      s.undoStack.push(entry)
+      s.undoStack.push({ ...entry, at: Date.now() })
       if (s.undoStack.length > UNDO_LIMIT) s.undoStack.shift()
+      if (!redone) s.redoStack = []
     }),
 
   popUndo: () => {
@@ -108,4 +130,26 @@ export const createPendingSlice: StateCreator<
     }
     return top
   },
+
+  pushRedo: (entry) =>
+    set((s) => {
+      s.redoStack.push({ ...entry, at: Date.now() })
+    }),
+
+  popRedo: () => {
+    const top = get().redoStack.at(-1)
+    if (top) {
+      set((s) => {
+        s.redoStack.pop()
+      })
+    }
+    return top
+  },
+
+  renameInRedo: (from, to) =>
+    set((s) => {
+      s.redoStack = JSON.parse(
+        JSON.stringify(s.redoStack).replaceAll(JSON.stringify(from), JSON.stringify(to)),
+      ) as UndoEntry[]
+    }),
 })

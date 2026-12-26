@@ -13,6 +13,8 @@ export interface DeleteRequest {
   /** Components nested inside the ones being deleted (they go too). */
   nestedCount: number
   onConfirm: () => void
+  /** On a page other than the main diagram: deleting still means the whole architecture. */
+  everywhere?: boolean
 }
 
 /** Confirm with the object's name (README §10). Deleting can't be undone with ⌘Z. */
@@ -37,6 +39,7 @@ export function DeleteDialog({
             {request && request.nestedCount > 0
               ? `${request.nestedCount} nested component${request.nestedCount === 1 ? '' : 's'} and their connections will be deleted too.`
               : 'Its connections will be deleted too.'}{' '}
+            {request?.everywhere && 'This removes it from the architecture, not just this page. '}
             The change is recorded in the history.
           </DialogDescription>
         </DialogHeader>

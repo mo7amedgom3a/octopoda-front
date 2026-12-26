@@ -22,11 +22,33 @@ import {
   useNodesState,
   useReactFlow,
 } from '@xyflow/react'
-import { Blocks, Download, Eye, Maximize, PanelLeft, Undo2 } from 'lucide-react'
+import {
+  Blocks,
+  Download,
+  Eye,
+  Maximize,
+  PanelLeft,
+  Redo2,
+  Shapes,
+  Spline,
+  Undo2,
+} from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useHotkeys } from 'react-hotkeys-hook'
 import { toast } from 'sonner'
 
+import {
+  connectorEnds,
+  type DrawingConnector,
+  isDrawing,
+  type NewItem,
+  remove as removeDrawn,
+  thingsOf,
+} from '@/canvas/drawing/document'
+import { DrawingLines } from '@/canvas/drawing/DrawingLines'
+import { addLine, endOn, joinsComponents, newLine } from '@/canvas/drawing/lines'
+import { lastDrawingEdit, useDrawing, useOpenDrawing } from '@/canvas/drawing/store'
+import { useDrawingLayer } from '@/canvas/drawing/use-drawing-layer'
 import { edgeTypes } from '@/canvas/edges'
 import { computeAutoLayout } from '@/canvas/layout/elk'
 import { type FrameId, frameLabel } from '@/canvas/layout/frames'
@@ -42,23 +64,32 @@ import {
 } from '@/canvas/model'
 import { nodeTypes } from '@/canvas/nodes'
 import { clampToParent, reconnectEnds, resolveDrop } from '@/canvas/placement'
-import { canConnect, canPlace, type Catalog } from '@/canvas/rules'
+import { canConnect, canPlace, type Catalog, type Verdict } from '@/canvas/rules'
+import { EMPTY_PAGE, insideOf, isTree, MAIN_PAGE } from '@/canvas/pages'
 import { useCanvasUi } from '@/canvas/ui-store'
 import { EmptyState, ErrorState, errorMessage } from '@/components/feedback'
 import {
   dryRunUiActions,
+  redo,
   submitUiActions,
   undo,
   type ActionIssue,
 } from '@/services/changeset.service'
 import { keys } from '@/shared/api/keys'
 import { usePermission } from '@/shared/auth/permissions'
-import { exportCanvasPng } from '@/shared/lib/export-image'
+import type { PageOut } from '@/shared/api/sdk'
+import { exportCanvasImage } from '@/shared/lib/export-image'
 import { askAgent } from '@/shared/lib/agent-commands'
-import { listenCanvasCommands } from '@/shared/lib/canvas-commands'
+import { listenCanvasCommands, queueCanvasCommand } from '@/shared/lib/canvas-commands'
 import { useEvidenceBadges } from '@/services/evidence-badges'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shared/ui/dropdown-menu'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 import { type UiAction, useDisplayGraph, useGraphStore } from '@/stores/graph'
@@ -72,21 +103,75 @@ import {
   revertDraft,
 } from '../api/drafts'
 import { saveLayout } from '../api/layout'
+import { pagesQuery, updatePage } from '../api/pages'
 import { architectureQuery, catalogQuery, viewQuery } from '../api/queries'
+import { PageContentMenu } from './PageContentMenu'
+import { PageTabs } from './PageTabs'
+import { DECORATION_MIME } from './Decorations'
+import { DrawingToolbar } from './DrawingToolbar'
 import { DeleteDialog, type DeleteRequest } from './DeleteDialog'
 import { type IntentRequest, IntentPicker } from './IntentPicker'
 import { DraftBanner, OrganizeMenu } from './OrganizeControls'
 import { KIND_MIME, Palette } from './Palette'
 
-/** The studio canvas (FE-03). */
-export function ArchitectureCanvas({ arcId, preview }: { arcId: string; preview?: boolean }) {
+/** The studio canvas (FE-03): one page of the architecture, with the page tabs under it. */
+export function ArchitectureCanvas({
+  arcId,
+  pageId = MAIN_PAGE,
+  onPage,
+  preview,
+}: {
+  arcId: string
+  pageId?: string
+  onPage?: (page: string) => void
+  preview?: boolean
+}) {
+  const pagesQ = useQuery({ ...pagesQuery(arcId), enabled: !preview })
+  const pages = pagesQ.data ?? NO_PAGES
+  // A page someone deleted (or an old link): the main diagram.
+  const gone = pages.length > 0 && !pages.some((p) => p.id === pageId)
+  const active = gone ? MAIN_PAGE : pageId
+  const canEdit = usePermission('edit')
+  const arc = useQuery(architectureQuery(arcId))
+  // The layout draft being previewed. Kept here: opening one can switch to the page it is for.
+  const [draftId, setDraftId] = useState<string | null>(null)
+  const setLastPage = useCanvasUi((s) => s.setLastPage)
+  useEffect(() => {
+    if (!preview) setLastPage(arcId, active)
+  }, [preview, arcId, active, setLastPage])
+  const go = useCallback((page: string) => onPage?.(page), [onPage])
   return (
-    <ReactFlowProvider>
-      <CanvasInner arcId={arcId} preview={preview} />
-    </ReactFlowProvider>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="min-h-0 flex-1">
+        <ReactFlowProvider key={`${arcId}:${active}`}>
+          <CanvasInner
+            arcId={arcId}
+            pageId={active}
+            pages={pages}
+            onPage={go}
+            draftId={draftId}
+            setDraftId={setDraftId}
+            preview={preview}
+          />
+        </ReactFlowProvider>
+      </div>
+      {!preview && pages.length > 0 && (
+        <PageTabs
+          arcId={arcId}
+          pages={pages}
+          active={active}
+          editable={canEdit && !arc.data?.archivedAt}
+          onOpen={(page) => {
+            setDraftId(null)
+            go(page)
+          }}
+        />
+      )}
+    </div>
   )
 }
 
+const NO_PAGES: PageOut[] = []
 const DEFAULT_SIZE = { width: 220, height: 76 }
 /** Space around the diagram when the view fits it. React Flow reads a bare number as pixels. */
 const FIT_MARGIN = 32
@@ -103,28 +188,54 @@ function fitPadding(canvas: HTMLElement | null) {
 const blocking = (issues: ActionIssue[]) => issues.filter((i) => i.blocking !== false)
 
 /** `preview`: next to the .octo editor — no palette, the canvas follows the code. */
-function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
+function CanvasInner({
+  arcId,
+  pageId,
+  pages,
+  onPage,
+  draftId,
+  setDraftId,
+  preview,
+}: {
+  arcId: string
+  pageId: string
+  pages: PageOut[]
+  onPage: (page: string) => void
+  draftId: string | null
+  setDraftId: (id: string | null) => void
+  preview?: boolean
+}) {
   const qc = useQueryClient()
   const rf = useReactFlow<CanvasNode, CanvasEdge>()
   // An organized layout may hide components; "Show" draws them without changing anything.
   const [reveal, setReveal] = useState(false)
-  const stored = useQuery(viewQuery(arcId, reveal))
+  const stored = useQuery(viewQuery(arcId, pageId, reveal))
   // A layout draft being previewed: the canvas shows it (read-only) until it is applied or dropped.
-  const [draftId, setDraftId] = useState<string | null>(null)
   const draftQ = useQuery({ ...draftQuery(arcId, draftId ?? ''), enabled: Boolean(draftId) })
   const draftView = useQuery({
     ...draftViewQuery(arcId, draftQ.data),
     enabled: Boolean(draftId && draftQ.data),
   })
   const previewing = Boolean(draftId)
+  // A draft is for one page: show it there.
+  const draftPage = draftQ.data?.viewId
+  useEffect(() => {
+    if (draftPage && draftPage !== pageId) onPage(draftPage)
+  }, [draftPage, pageId, onPage])
   const view = previewing && draftView.data ? draftView : stored
   const catalogQ = useQuery(catalogQuery())
   const arc = useQuery(architectureQuery(arcId))
   const display = useDisplayGraph()
   const graphStatus = useGraphStore((s) => s.status)
   const undoCount = useGraphStore((s) => s.undoStack.length)
+  const redoCount = useGraphStore((s) => s.redoStack.length)
   const select = useGraphStore((s) => s.select)
   const ui = useCanvasUi()
+  const leavePage = ui.leavePage
+  useEffect(() => leavePage, [leavePage])
+  const page = pages.find((p) => p.id === pageId)
+  const filtered = pageId !== MAIN_PAGE
+  const tree = Boolean(stored.data && isTree(stored.data))
   const canEdit = usePermission('edit')
   const editable = canEdit && !arc.data?.archivedAt
   const readOnly = !editable || previewing
@@ -147,6 +258,18 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
     [view.data, display, catalog, ui.overrides, readOnly, evidence],
   )
 
+  // Icons, text and lines people drew on this page. Never part of the architecture.
+  const draw = useDrawingLayer({
+    arcId,
+    pageId,
+    loaded: stored.data ? (stored.data.drawing ?? null) : undefined,
+    components: model?.rects,
+    editable: !readOnly && !preview,
+  })
+  const history = useOpenDrawing()
+  const tool = useDrawing((s) => s.tool)
+  const drawn = draw.nodes as unknown as CanvasNode[]
+
   // Overrides the server has acknowledged go once a newer view arrives.
   const prune = ui.prune
   useEffect(() => {
@@ -166,13 +289,18 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
   const applyModel = useCallback(
     (m: FlowModel) => {
       setNodes(() => {
-        const selected = new Set(useGraphStore.getState().selection.ids)
+        const selected = new Set([
+          ...useGraphStore.getState().selection.ids,
+          ...useDrawing.getState().selection,
+        ])
+        const mark = (n: CanvasNode) => (selected.has(n.id) ? { ...n, selected: true } : n)
         // Zone bands and the board are inert; a band inside a container comes after its parent.
         const decor = m.decor as unknown as CanvasNode[]
         return [
           ...decor.filter((d) => !d.parentId),
-          ...m.nodes.map((n) => (selected.has(n.id) ? { ...n, selected: true } : n)),
+          ...m.nodes.map(mark),
           ...decor.filter((d) => d.parentId),
+          ...drawn.map(mark),
         ]
       })
       setEdges((prev) => {
@@ -184,7 +312,7 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
         }))
       })
     },
-    [setNodes, setEdges],
+    [setNodes, setEdges, drawn],
   )
   useEffect(() => {
     if (model && !dragging.current) applyModel(model)
@@ -195,8 +323,9 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
   // `selected` on our nodes; clicks arrive as `select` changes and go straight to the store.
   // (React Flow's onSelectionChange reports a lagging copy and ping-pongs with programmatic selection.)
   const selectedIds = useGraphStore((s) => s.selection.ids)
+  const drawnSelection = draw.selection
   useEffect(() => {
-    const want = new Set(selectedIds)
+    const want = new Set([...selectedIds, ...drawnSelection])
     setNodes((ns) =>
       ns.some((n) => Boolean(n.selected) !== want.has(n.id))
         ? ns.map((n) =>
@@ -204,8 +333,23 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
           )
         : ns,
     )
-  }, [selectedIds, setNodes])
+  }, [selectedIds, drawnSelection, setNodes])
+  // Delete must never reach a connection while a drawing is what's selected.
+  useEffect(() => {
+    if (drawnSelection.length === 0) return
+    setEdges((es) => (es.some((e) => e.selected) ? es.map((e) => ({ ...e, selected: false })) : es))
+  }, [drawnSelection, setEdges])
+  const handleEdgesChange = useCallback<typeof onEdgesChange>(
+    (changes) => {
+      onEdgesChange(changes)
+      if (changes.getByType('select').some((c) => c.selected)) useDrawing.getState().select([])
+    },
+    [onEdgesChange],
+  )
+  /** ⌘ or Ctrl held on the last press: a click adds to the selection. */
+  const adding = useRef(false)
 
+  const { snapTo, selectItems, carry, drop: dropDrawn, addAt: decorateAt } = draw
   const handleNodesChange = useCallback(
     (changes: NodeChangeset<CanvasNode>) => {
       const selects = changes.getByType('select')
@@ -220,16 +364,24 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
             c.position = clampToParent(model, parent, rect, c.position)
         }
       }
+      if (dragging.current) {
+        const moved = changes.getByType('position').filter((c) => c.position)
+        const [only] = moved
+        if (moved.length === 1 && only?.position && isDrawing(only.id))
+          only.position = snapTo(only.id, only.position)
+      }
       onNodesChange(changes)
       if (selects.length === 0) return
+      selectItems(selects, adding.current)
       const next = new Set(useGraphStore.getState().selection.ids)
       for (const c of selects) {
+        if (isDrawing(c.id)) continue
         if (c.selected) next.add(c.id)
         else next.delete(c.id)
       }
       select([...next])
     },
-    [onNodesChange, select, model],
+    [onNodesChange, select, model, snapTo, selectItems],
   )
 
   const pointer = useRef({ x: 0, y: 0 })
@@ -247,6 +399,16 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
       return `${k?.displayName ?? 'This component'} can't hold other components. Drop it on the canvas or a container.`
     },
     [catalog],
+  )
+
+  /** The page's drawing now, after an edit made here. Null when it can't be read. */
+  const redraw = useCallback(
+    () => qc.fetchQuery({ ...viewQuery(arcId, pageId, reveal), staleTime: 0 }).catch(() => null),
+    [qc, arcId, pageId, reveal],
+  )
+  const openMain = useMemo(
+    () => ({ label: 'Main diagram', onClick: () => onPage(MAIN_PAGE) }),
+    [onPage],
   )
 
   // --- adding from the palette ---------------------------------------------------------------
@@ -283,17 +445,47 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
             position: { ...toLayoutPosition(model, parent, topLeft), ...size, pinned: true },
           },
         ],
-        { label: `Add ${k?.displayName ?? kind}` },
+        { label: `Add ${k?.displayName ?? kind}`, viewId: pageId },
       )
       if (result.ok) {
         const id = (result.out.idMap as Record<string, string>)[ref]
         ui.ack(ref, id)
-        if (id) select([id])
+        if (!id) return
+        select([id])
+        if (!filtered) return
+        // A page that lists its components gets the new one; the others show it if it belongs.
+        if (page?.kind === 'custom' && !page.content?.all) {
+          const listed = page.content?.components ?? []
+          await updatePage(arcId, page.id, { content: { components: [...listed, id] } }).catch(
+            (error: unknown) => toast.error(errorMessage(error)),
+          )
+        }
+        const now = await redraw()
+        if (now && !now.components.some((c) => c.id === id)) {
+          ui.forget(id)
+          toast(`${k?.displayName ?? 'The component'} was added to the architecture`, {
+            description: `${page?.title ?? 'This page'} doesn't show it.`,
+            action: openMain,
+          })
+        }
       } else {
         ui.forget(ref)
       }
     },
-    [model, readOnly, catalog, ui, select, leafReason],
+    [
+      model,
+      readOnly,
+      catalog,
+      ui,
+      select,
+      leafReason,
+      arcId,
+      pageId,
+      page,
+      filtered,
+      redraw,
+      openMain,
+    ],
   )
 
   // Ask the server too (dry run) when the drop target changes; it can veto what the catalog allowed.
@@ -301,20 +493,23 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
     key: '',
     timer: null,
   })
-  const confirmDrop = useCallback((key: string, target: string, actions: UiAction[]) => {
-    if (probe.current.key === key) return
-    probe.current.key = key
-    if (probe.current.timer) clearTimeout(probe.current.timer)
-    probe.current.timer = setTimeout(async () => {
-      const result = await dryRunUiActions(actions)
-      if (probe.current.key !== key || result.ok) return
-      const issues = result.reason === 'invalid' ? blocking(result.issues) : []
-      if (result.reason === 'invalid' && issues.length === 0) return
-      useCanvasUi
-        .getState()
-        .setDrop({ id: target, state: 'invalid', reason: issues[0]?.message ?? result.message })
-    }, 180)
-  }, [])
+  const confirmDrop = useCallback(
+    (key: string, target: string, actions: UiAction[]) => {
+      if (probe.current.key === key) return
+      probe.current.key = key
+      if (probe.current.timer) clearTimeout(probe.current.timer)
+      probe.current.timer = setTimeout(async () => {
+        const result = await dryRunUiActions(actions, pageId)
+        if (probe.current.key !== key || result.ok) return
+        const issues = result.reason === 'invalid' ? blocking(result.issues) : []
+        if (result.reason === 'invalid' && issues.length === 0) return
+        useCanvasUi
+          .getState()
+          .setDrop({ id: target, state: 'invalid', reason: issues[0]?.message ?? result.message })
+      }, 180)
+    },
+    [pageId],
+  )
   const clearDrop = useCallback(() => {
     probe.current.key = ''
     ui.setDrop(null)
@@ -322,6 +517,11 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
 
   const onDragOver = useCallback(
     (e: React.DragEvent) => {
+      if (e.dataTransfer.types.includes(DECORATION_MIME) && !readOnly) {
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'copy'
+        return
+      }
       const kind = useCanvasUi.getState().draggingKind
       if (!kind || !model || readOnly) return
       e.preventDefault()
@@ -349,6 +549,15 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
 
   const onDrop = useCallback(
     (e: React.DragEvent) => {
+      const decoration = e.dataTransfer.getData(DECORATION_MIME)
+      if (decoration && !readOnly) {
+        e.preventDefault()
+        decorateAt(
+          JSON.parse(decoration) as NewItem,
+          rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }),
+        )
+        return
+      }
       const kind = e.dataTransfer.getData(KIND_MIME)
       clearDrop()
       ui.setDraggingKind(null)
@@ -356,20 +565,30 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
       e.preventDefault()
       void addAt(kind, rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }))
     },
-    [addAt, rf, ui, clearDrop],
+    [addAt, rf, ui, clearDrop, readOnly, decorateAt],
   )
 
   const wrapper = useRef<HTMLDivElement>(null)
+  const center = useCallback(() => {
+    const r = wrapper.current?.getBoundingClientRect()
+    return r && rf.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
+  }, [rf])
   const addAtCenter = useCallback(
     (kind: string) => {
-      const r = wrapper.current?.getBoundingClientRect()
-      if (!r) return
-      void addAt(
-        kind,
-        rf.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 }),
-      )
+      const at = center()
+      if (at) void addAt(kind, at)
     },
-    [addAt, rf],
+    [addAt, center],
+  )
+  const decorate = useCallback(
+    (what: NewItem) => {
+      const at = center()
+      if (!at) return
+      // One after another they step aside, so none hides the one before.
+      const step = (history.doc.items.length % 8) * 24
+      decorateAt(what, { x: at.x + step, y: at.y + step })
+    },
+    [center, decorateAt, history.doc.items.length],
   )
 
   // --- moving ---------------------------------------------------------------------------------
@@ -398,6 +617,8 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
     (node: Node) => {
       const t = dropTargetFor(node)
       if (!t || !model) return null
+      // A tree page draws no containers: a drag there only moves the card.
+      if (tree) return { ...t, parent: null, verdict: { ok: true } as Verdict }
       const current = model.parentOf.get(node.id) ?? null
       if (current && !reparent.current) {
         const kind = model.kindOf.get(node.id) ?? ''
@@ -409,11 +630,18 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
       }
       return t
     },
-    [dropTargetFor, model, catalog],
+    [dropTargetFor, model, catalog, tree],
   )
 
   const onNodeDrag = useCallback<OnNodeDrag<CanvasNode>>(
-    (_, node) => {
+    (_, node, dragged) => {
+      const { along } = carry(new Set(dragged.map((n) => n.id)))
+      if (along.size > 0) {
+        setNodes((ns) =>
+          ns.map((n) => (along.has(n.id) ? { ...n, position: along.get(n.id)! } : n)),
+        )
+      }
+      if (isDrawing(node.id)) return
       const t = landing(node)
       if (!t || !model) return
       const current = model.parentOf.get(node.id) ?? null
@@ -430,13 +658,21 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
         ])
       }
     },
-    [landing, model, ui, confirmDrop, clearDrop],
+    [landing, model, ui, confirmDrop, clearDrop, carry, setNodes],
   )
 
   const onNodeDragStop = useCallback<OnNodeDrag<CanvasNode>>(
-    async (_, node, dragged) => {
+    async (_, held, all) => {
       dragging.current = false
       clearDrop()
+      const moved = dropDrawn(new Set((all.length > 0 ? all : [held]).map((n) => n.id)))
+      const dragged = all.filter((n) => !isDrawing(n.id))
+      const node = isDrawing(held.id) ? dragged[0] : held
+      if (!node) {
+        reparent.current = false
+        if (!moved && model) applyModel(model)
+        return
+      }
       const t = landing(node)
       reparent.current = false
       if (!t || !model) return
@@ -447,8 +683,8 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
       }
       const oldParent = model.parentOf.get(node.id) ?? null
       const actions: UiAction[] = []
-      const moved = t.parent !== oldParent
-      if (moved) actions.push({ type: 'move', componentId: node.id, parentId: t.parent })
+      const nested = t.parent !== oldParent
+      if (nested) actions.push({ type: 'move', componentId: node.id, parentId: t.parent })
       // Every dragged node keeps its spot (only the primary one can change parent), moved just
       // enough not to cover a sibling.
       const group = dragged.length > 0 ? dragged : [node]
@@ -489,8 +725,9 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
         }),
       )
       const result = await submitUiActions(actions, {
-        label: moved ? `Move ${node.data.name}` : 'Move',
+        label: nested ? `Move ${node.data.name}` : 'Move',
         quiet: false,
+        viewId: pageId,
       })
       for (const n of group) {
         if (result.ok) ui.ack(n.id)
@@ -499,17 +736,23 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
       if (result.ok) void qc.invalidateQueries({ queryKey: keys.view(arcId) })
       else applyModel(model)
     },
-    [landing, model, applyModel, setNodes, rf, ui, qc, arcId, clearDrop],
+    [landing, model, applyModel, setNodes, rf, ui, qc, arcId, pageId, clearDrop, dropDrawn],
   )
 
   // --- connecting -----------------------------------------------------------------------------
 
   // The intent picker calls back into `connect`; a ref breaks the self-reference.
-  const connectRef = useRef<(fromId: string, toId: string, chosen?: string) => Promise<void>>(
-    async () => {},
-  )
-  const connect = useCallback(
-    async (fromId: string, toId: string, chosen?: string) => {
+  type Connect = (
+    fromId: string,
+    toId: string,
+    chosen?: string,
+    /** The architecture has the connection now. */
+    done?: () => void,
+  ) => Promise<void>
+  const connectRef = useRef<Connect>(async () => {})
+  const connect = useCallback<Connect>(
+    async (fromId, toId, chosen, done) => {
+      const ref = `edge_${crypto.randomUUID().slice(0, 8)}`
       const result = await submitUiActions(
         [
           {
@@ -517,12 +760,23 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
             fromId,
             toId,
             intent: chosen ?? null,
-            ref: `edge_${crypto.randomUUID().slice(0, 8)}`,
+            ref,
           },
         ],
         { label: 'Connect', quiet: true },
       )
-      if (result.ok) return
+      if (result.ok) {
+        done?.()
+        const id = (result.out.idMap as Record<string, string>)[ref]
+        const now = filtered && id ? await redraw() : null
+        if (now && !now.connections.some((c) => c.id === id)) {
+          toast('Connected in the architecture', {
+            description: `${page?.title ?? 'This page'} doesn't draw this connection.`,
+            action: openMain,
+          })
+        }
+        return
+      }
       if (result.reason === 'invalid') {
         const needsIntent = result.issues.find(
           (i) => i.code === 'OCTO_UI_400_INTENT_REQUIRED' && i.fix?.choices,
@@ -533,21 +787,21 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
             fromName: nameOf(fromId),
             toName: nameOf(toId),
             choices: needsIntent.fix!.choices!,
-            onPick: (i) => void connectRef.current(fromId, toId, i),
+            onPick: (i) => void connectRef.current(fromId, toId, i, done),
           })
           return
         }
       }
       if (result.reason !== 'conflict') toast.error(result.message)
     },
-    [nameOf],
+    [nameOf, filtered, redraw, page, openMain],
   )
   useEffect(() => {
     connectRef.current = connect
   }, [connect])
 
-  const onConnect = useCallback(
-    (c: Connection) => {
+  const join = useCallback(
+    (c: Pick<Connection, 'source' | 'target'>, done?: () => void) => {
       if (!model || !c.source || !c.target || c.source === c.target) return
       const from = model.kindOf.get(c.source) ?? ''
       const to = model.kindOf.get(c.target) ?? ''
@@ -562,13 +816,37 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
           fromName: nameOf(c.source),
           toName: nameOf(c.target),
           choices: verdict.intents,
-          onPick: (i) => void connect(c.source, c.target, i),
+          onPick: (i) => void connect(c.source, c.target, i, done),
         })
         return
       }
-      void connect(c.source, c.target, verdict.intents[0])
+      void connect(c.source, c.target, verdict.intents[0], done)
     },
     [model, catalog, nameOf, connect],
+  )
+  const onConnect = useCallback(
+    (c: Connection) => {
+      // To or from something drawn: a line, not a connection.
+      if (isDrawing(c.source) || isDrawing(c.target)) {
+        const at = rf.screenToFlowPosition(pointer.current)
+        addLine(newLine(endOn(c.source, c.sourceHandle, at), endOn(c.target, c.targetHandle, at)))
+        return
+      }
+      join(c)
+    },
+    [join, rf],
+  )
+  /** A drawn line between two components becomes a connection; the line goes once it exists. */
+  const promote = useCallback(
+    (line: DrawingConnector) => {
+      const ends = joinsComponents(line)
+      if (!ends) return
+      join({ source: ends.from, target: ends.to }, () => {
+        useDrawing.getState().edit((d) => removeDrawn(d, new Set([line.id])))
+        toast.success('Connected in the architecture')
+      })
+    },
+    [join],
   )
 
   // Dragging an end of a connection onto another component re-points it (catalog rules apply).
@@ -595,6 +873,10 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
   const repoint = useCallback(
     (old: CanvasEdge, from: string, to: string) => {
       if (!model || readOnly) return
+      if (isDrawing(from) || isDrawing(to)) {
+        toast.error('A connection joins two components. Draw a line to point at a drawing.')
+        return
+      }
       if (from === to) {
         toast.error("A component can't connect to itself.")
         return
@@ -657,11 +939,22 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
   const onConnectEnd = useCallback<OnConnectEnd>(
     (event, state) => {
       if (reconnecting.current || state.isValid || !state.fromNode) return
+      const from = state.fromNode.id
       const to = nodeUnder(event)
-      if (to && to !== state.fromNode.id)
-        onConnect({ source: state.fromNode.id, target: to, sourceHandle: null, targetHandle: null })
+      if (isDrawing(from) || (to && isDrawing(to))) {
+        if (to === from) return
+        const p = 'changedTouches' in event ? event.changedTouches[0] : event
+        if (!p) return
+        const at = rf.screenToFlowPosition({ x: p.clientX, y: p.clientY })
+        // Inside a container is open space; its border has handles.
+        const onto = to && !model?.padding.has(to) ? endOn(to, null, at) : { x: at.x, y: at.y }
+        addLine(newLine(endOn(from, state.fromHandle?.id, at), onto))
+        return
+      }
+      if (to && to !== from)
+        onConnect({ source: from, target: to, sourceHandle: null, targetHandle: null })
     },
-    [onConnect],
+    [onConnect, model, rf],
   )
 
   // --- deleting -------------------------------------------------------------------------------
@@ -669,18 +962,14 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
   const onBeforeDelete = useCallback<OnBeforeDelete<CanvasNode, CanvasEdge>>(
     async ({ nodes: ns, edges: es }) => {
       if (!model || readOnly) return false
-      const ids = new Set(ns.map((n) => n.id))
+      // Nesting comes from the architecture: a page may not draw everything inside a container.
+      const components = display?.components ?? {}
+      const ids = ns.map((n) => n.id)
+      const nested = insideOf(components, ids)
+      for (const id of ids) for (const d of insideOf(components, [id])) nested.add(d)
       // Only the outermost selected components: their children go with them.
-      const roots = ns.filter((n) => {
-        for (let p = model.parentOf.get(n.id); p; p = model.parentOf.get(p) ?? null)
-          if (ids.has(p)) return false
-        return true
-      })
-      const gone = new Set<string>()
-      for (const r of roots) {
-        gone.add(r.id)
-        descendantsOf(model, r.id).forEach((d) => gone.add(d))
-      }
+      const roots = ns.filter((n) => !nested.has(n.id))
+      const gone = new Set([...ids, ...nested])
       const edgeActions: UiAction[] = es
         .filter((e) => !gone.has(e.source) && !gone.has(e.target))
         .map((e) => ({ type: 'disconnect', connectionId: e.id }))
@@ -702,6 +991,7 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
       setDeleting({
         names: roots.map((r) => r.data.name),
         nestedCount: gone.size - roots.length,
+        everywhere: filtered,
         onConfirm: () =>
           void submitUiActions(
             [
@@ -709,7 +999,7 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
               ...roots.map((r): UiAction => ({
                 type: 'remove',
                 componentId: r.id,
-                withChildren: r.data.childCount > 0,
+                withChildren: insideOf(components, [r.id]).size > 0,
               })),
             ],
             { label: 'Delete' },
@@ -717,7 +1007,7 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
       })
       return false
     },
-    [model, readOnly],
+    [model, readOnly, display, filtered],
   )
 
   // --- toolbar --------------------------------------------------------------------------------
@@ -727,7 +1017,7 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
     if (!model) return
     setTidying(true)
     try {
-      await saveLayout(arcId, await computeAutoLayout(model))
+      await saveLayout(arcId, pageId, await computeAutoLayout(model))
       toast.success('Layout tidied')
       setTimeout(
         () => void rf.fitView({ padding: fitPadding(wrapper.current), maxZoom: 1, duration: 200 }),
@@ -738,7 +1028,7 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
     } finally {
       setTidying(false)
     }
-  }, [model, arcId, rf])
+  }, [model, arcId, pageId, rf])
 
   // --- organize: layout drafts ---------------------------------------------------------------
 
@@ -757,7 +1047,7 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
   const organize = useCallback(async () => {
     setOrganizing(true)
     try {
-      const draft = await organizeNow(arcId, frame)
+      const draft = await organizeNow(arcId, pageId, frame)
       setReveal(false)
       setDraftId(draft.id)
     } catch (error) {
@@ -765,7 +1055,7 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
     } finally {
       setOrganizing(false)
     }
-  }, [arcId, frame])
+  }, [arcId, pageId, frame, setDraftId])
   const organizeWithAi = useCallback(() => {
     const target = frame === 'none' ? '' : ` so it fits a ${frameLabel(frame)}`
     askAgent({
@@ -802,7 +1092,7 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
     } finally {
       setDraftBusy(false)
     }
-  }, [arcId, draftId, draftQ, fit])
+  }, [arcId, draftId, draftQ, fit, setDraftId])
   const discardLayout = useCallback(async () => {
     if (!draftId) return
     setDraftBusy(true)
@@ -815,20 +1105,56 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
     } finally {
       setDraftBusy(false)
     }
-  }, [arcId, draftId, fit])
+  }, [arcId, draftId, fit, setDraftId])
   // Frame the preview once it is drawn.
   const previewHash = previewing ? draftView.data?.layoutHash : undefined
   useEffect(() => {
     if (previewHash) fit()
   }, [previewHash, fit])
 
-  useHotkeys(
-    'mod+z',
-    (e) => {
-      e.preventDefault()
-      void undo()
+  // The drawing and the architecture keep their own history; ⌘Z takes back whichever is newer.
+  const undoLast = useCallback(() => {
+    const graph = useGraphStore.getState().undoStack.at(-1)?.at ?? 0
+    if (lastDrawingEdit('past') > graph) useDrawing.getState().undo()
+    else void undo()
+  }, [])
+  const redoLast = useCallback(() => {
+    const graph = useGraphStore.getState().redoStack.at(-1)?.at ?? 0
+    if (lastDrawingEdit('future') > graph) useDrawing.getState().redo()
+    else void redo()
+  }, [])
+  useHotkeys('mod+z', undoLast, { enabled: !readOnly, preventDefault: true })
+  useHotkeys('mod+shift+z', redoLast, { enabled: !readOnly, preventDefault: true })
+
+  /** What a drawing can be attached to: components, not the containers around them. */
+  const leaves = useMemo(
+    () => new Map([...(model?.rects ?? [])].filter(([id]) => !model?.padding.has(id))),
+    [model],
+  )
+  const exportImage = useCallback(
+    (format: 'png' | 'svg') => {
+      const things = thingsOf(draw.doc, model?.rects ?? new Map())
+      const lines = draw.doc.connectors.map((line) => {
+        const { source, target } = connectorEnds(line, things)
+        const points = [source, target, ...(line.waypoints ?? [])]
+        const x = Math.min(...points.map((p) => p.x))
+        const y = Math.min(...points.map((p) => p.y))
+        return {
+          x,
+          y,
+          width: Math.max(...points.map((p) => p.x)) - x,
+          height: Math.max(...points.map((p) => p.y)) - y,
+        }
+      })
+      const name = `${arc.data?.slug ?? 'architecture'}${filtered ? `-${pageSlug(page)}` : ''}`
+      const nodes = rf.getNodes()
+      // Asked of the canvas, which knows where nested components really are.
+      const boxes = nodes.length > 0 ? [rf.getNodesBounds(nodes), ...lines] : lines
+      exportCanvasImage(boxes, name, format).catch(() =>
+        toast.error("Couldn't export the image. Try again."),
+      )
     },
-    { enabled: !readOnly },
+    [draw.doc, model, rf, arc.data?.slug, filtered, page],
   )
   useHotkeys(
     'shift+1',
@@ -850,6 +1176,12 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
         return
       }
       useGraphStore.getState().select([command.componentId])
+      // Not on this page: the main diagram has it.
+      if (filtered && !model?.rects.has(command.componentId)) {
+        queueCanvasCommand(command)
+        onPage(MAIN_PAGE)
+        return
+      }
       setTimeout(
         () =>
           void rf.fitView({
@@ -861,7 +1193,7 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
         50,
       )
     })
-  }, [ready, readOnly, tidy, rf])
+  }, [ready, readOnly, tidy, rf, filtered, model, onPage, setDraftId])
 
   // --- render ---------------------------------------------------------------------------------
 
@@ -875,9 +1207,14 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
     )
   }
 
+  const nothingDrawn = draw.doc.items.length + draw.doc.connectors.length === 0
+  const kind = view.data?.page?.kind ?? 'main'
+  const empty = kind === 'main' ? null : EMPTY_PAGE[kind]
   return (
     <div className="flex h-full min-h-0">
-      {ui.paletteOpen && !readOnly && !preview && <Palette catalog={catalog} onAdd={addAtCenter} />}
+      {ui.paletteOpen && !readOnly && !preview && (
+        <Palette catalog={catalog} onAdd={addAtCenter} onDecorate={decorate} />
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="bg-surface flex h-10 shrink-0 items-center gap-1 border-b px-2">
           {!readOnly && !ui.paletteOpen && !preview && (
@@ -894,7 +1231,7 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
               onFrame={setFrame}
               onTidy={() => void tidy()}
               onOrganize={() => void organize()}
-              onOrganizeWithAi={organizeWithAi}
+              onOrganizeWithAi={filtered ? undefined : organizeWithAi}
               busy={tidying || organizing}
               disabled={tidying || organizing || previewing || model.nodes.length === 0}
             />
@@ -906,14 +1243,50 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
             }
             icon={Maximize}
           />
-          <ToolButton
-            label="Export as PNG"
-            onClick={() =>
-              void exportCanvasPng(rf.getNodes(), `${arc.data?.slug ?? 'architecture'}.png`)
-            }
-            icon={Download}
-            disabled={model.nodes.length === 0}
-          />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Export as an image"
+                title="Export as an image"
+                disabled={model.nodes.length === 0 && nothingDrawn}
+              >
+                <Download className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onSelect={() => exportImage('png')}>PNG image</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => exportImage('svg')}>SVG image</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {draw.canDraw && (
+            <ToolButton
+              label="Draw a line (L)"
+              onClick={() => useDrawing.getState().setTool(tool === 'line' ? 'select' : 'line')}
+              icon={Spline}
+              pressed={tool === 'line'}
+            />
+          )}
+          {(!draw.visible || !nothingDrawn) && (
+            <ToolButton
+              label={draw.visible ? 'Show the architecture only' : 'Show the drawing too'}
+              onClick={() => useDrawing.getState().setVisible(!draw.visible)}
+              icon={Shapes}
+              pressed={draw.visible}
+            />
+          )}
+          {editable && !preview && !previewing && display && (
+            <PageContentMenu
+              arcId={arcId}
+              pages={pages}
+              current={page}
+              graph={display}
+              catalog={catalog}
+              selected={selectedIds}
+              onOpen={onPage}
+            />
+          )}
           <div className="ml-auto flex items-center gap-1">
             {!previewing && (view.data?.folded?.length ?? 0) + (reveal ? 1 : 0) > 0 && (
               <Button
@@ -935,12 +1308,20 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
                 <Eye /> {arc.data?.archivedAt ? 'Archived · view only' : 'View only'}
               </Badge>
             ) : (
-              <ToolButton
-                label="Undo (⌘Z)"
-                onClick={() => void undo()}
-                icon={Undo2}
-                disabled={undoCount === 0}
-              />
+              <>
+                <ToolButton
+                  label="Undo (⌘Z)"
+                  onClick={undoLast}
+                  icon={Undo2}
+                  disabled={undoCount === 0 && history.past.length === 0}
+                />
+                <ToolButton
+                  label="Redo (⇧⌘Z)"
+                  onClick={redoLast}
+                  icon={Redo2}
+                  disabled={redoCount === 0 && history.future.length === 0}
+                />
+              </>
             )}
           </div>
         </div>
@@ -952,6 +1333,7 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
             if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) clearDrop()
           }}
           onDrop={onDrop}
+          onPointerDownCapture={(e) => (adding.current = e.metaKey || e.ctrlKey)}
           onPointerMove={(e) => (pointer.current = { x: e.clientX, y: e.clientY })}
           data-testid="canvas"
         >
@@ -976,7 +1358,8 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             onNodesChange={handleNodesChange}
-            onEdgesChange={onEdgesChange}
+            onEdgesChange={handleEdgesChange}
+            onPaneClick={() => useDrawing.getState().select([])}
             onNodeDragStart={onNodeDragStart}
             onNodeDrag={onNodeDrag}
             onNodeDragStop={onNodeDragStop}
@@ -1008,14 +1391,21 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
               color="var(--canvas-dot)"
             />
             <Controls showInteractive={false} position="bottom-right" />
+            <DrawingLines doc={draw.doc} editable={draw.canDraw} guides={draw.guides} />
           </ReactFlow>
-          {model.nodes.length === 0 && (
+          <PageLegend edges={model.edges} drawn={draw.doc.connectors.length > 0} />
+          {draw.canDraw && <DrawingToolbar leaves={leaves} onPromote={promote} />}
+          {model.nodes.length === 0 && nothingDrawn && (
             <div className="pointer-events-none absolute inset-0 grid place-items-center">
               <EmptyState
                 icon={Blocks}
-                title={readOnly ? 'This architecture is empty' : 'Start your architecture'}
+                title={
+                  empty?.title ??
+                  (readOnly ? 'This architecture is empty' : 'Start your architecture')
+                }
                 description={
-                  readOnly ? undefined : 'Drag a component from the palette onto the canvas.'
+                  empty?.description ??
+                  (readOnly ? undefined : 'Drag a component from the palette onto the canvas.')
                 }
               />
             </div>
@@ -1028,18 +1418,55 @@ function CanvasInner({ arcId, preview }: { arcId: string; preview?: boolean }) {
   )
 }
 
+const pageSlug = (page: PageOut | undefined) =>
+  (page?.title ?? 'page').toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
+/** What dashes, numbers and drawn lines mean; nothing where none is on the page. */
+function PageLegend({ edges, drawn }: { edges: CanvasEdge[]; drawn: boolean }) {
+  const derived = edges.some((e) => e.data?.derived)
+  const steps = edges.some((e) => e.data?.step != null)
+  if (!derived && !steps && !drawn) return null
+  return (
+    <div
+      data-testid="page-legend"
+      className="bg-surface/95 text-ink-2 text-2xs pointer-events-none absolute bottom-3 left-3 z-10 flex flex-col gap-1 rounded-md border px-2.5 py-1.5"
+    >
+      {steps && (
+        <span className="flex items-center gap-2">
+          <span className="grid size-4 place-items-center rounded-full border">1</span>
+          Order of the request
+        </span>
+      )}
+      {derived && (
+        <span className="flex items-center gap-2">
+          <span className="w-4 border-t-[1.5px] border-dashed border-current" />
+          Worked out from the architecture, not editable
+        </span>
+      )}
+      {drawn && (
+        <span className="flex items-center gap-2">
+          <span className="w-4 border-t-[1.5px] border-(--blue-solid)" />
+          Drawn line, not a connection
+        </span>
+      )}
+    </div>
+  )
+}
+
 function ToolButton({
   label,
   text,
   icon: Icon,
   onClick,
   disabled,
+  pressed,
 }: {
   label: string
   text?: string
   icon: React.ComponentType<{ className?: string }>
   onClick: () => void
   disabled?: boolean
+  pressed?: boolean
 }) {
   return (
     <Tooltip>
@@ -1050,6 +1477,8 @@ function ToolButton({
           onClick={onClick}
           disabled={disabled}
           aria-label={label}
+          aria-pressed={pressed}
+          className={pressed ? 'bg-muted' : undefined}
         >
           <Icon className="size-4" />
           {text}

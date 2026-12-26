@@ -12,6 +12,7 @@ import type { DynamicComponentOut, KindOut, ViewOut } from '@/shared/api/sdk'
 import type { GraphData } from '@/stores/graph'
 
 import { sidesFor } from './collisions'
+import { isFiltered, isTree } from './pages'
 
 export interface Rect {
   x: number
@@ -63,6 +64,10 @@ export interface CanvasEdgeData extends Record<string, unknown> {
   intent: string
   pending: boolean
   diff?: 'added' | 'changed' | 'removed'
+  /** Worked out from the architecture (IAM, folded helpers): drawn, never editable. */
+  derived?: boolean
+  /** Request flow: the hop this connection is, counted from where the request comes in. */
+  step?: number | null
   /** Drawn to a collapsed or owning component because an end is folded away (not editable). */
   folded?: boolean
 }
@@ -127,6 +132,9 @@ export function buildFlow({
   const inView = new Map(view.components.map((c) => [c.id, c]))
   // What the layout folds away (hidden, or inside something collapsed): not a pending addition.
   const folded = new Set(view.folded ?? [])
+  // A page may leave components and connections out, and a tree page draws no containers.
+  const filtered = isFiltered(view)
+  const tree = isTree(view)
 
   interface Item {
     id: string
@@ -150,7 +158,7 @@ export function buildFlow({
       id: c.id,
       kind: c.kind,
       name: live?.name ?? c.name,
-      parentId: live ? (live.parentId ?? null) : (c.parent?.parentId ?? null),
+      parentId: tree ? null : live ? (live.parentId ?? null) : (c.parent?.parentId ?? null),
       rect: {
         x: override?.x ?? abs.x,
         y: override?.y ?? abs.y,
@@ -166,15 +174,17 @@ export function buildFlow({
   // Optimistic additions the view doesn't have yet.
   for (const c of Object.values(display?.components ?? {})) {
     if (inView.has(c.id) || folded.has(c.id)) continue
+    // Not on this page, unless it was just dropped here.
+    if (filtered && !overrides.has(c.id)) continue
     const k = catalog.get(c.kind)
-    const isContainer = Boolean(k?.isContainer)
+    const isContainer = !tree && Boolean(k?.isContainer)
     const size = k?.defaultSize ?? (isContainer ? CONTAINER_SIZE : NODE_SIZE)
     const at = overrides.get(c.id) ?? { x: 0, y: 0 }
     items.push({
       id: c.id,
       kind: c.kind,
       name: c.name,
-      parentId: c.parentId ?? null,
+      parentId: tree ? null : (c.parentId ?? null),
       rect: {
         x: at.x,
         y: at.y,
@@ -255,7 +265,7 @@ export function buildFlow({
   // Each end attaches to the side that faces the other node.
   const sides = (from: string, to: string) => sidesFor(byId.get(from)!.rect, byId.get(to)!.rect)
   for (const c of view.connections) {
-    if (display && !display.connections[c.id]) continue
+    if (display && !c.derived && !display.connections[c.id]) continue
     if (!drawable(c.fromId, c.toId)) continue
     const edge = edgeOf(
       c.id,
@@ -263,13 +273,14 @@ export function buildFlow({
       c.toId,
       c.intent,
       false,
-      readOnly || c.folded,
+      readOnly || c.folded || c.derived,
       sides(c.fromId, c.toId),
     )
-    if (c.folded) edge.data = { ...edge.data!, folded: true }
+    edge.data = { ...edge.data!, folded: c.folded, derived: c.derived, step: c.step }
     edges.push(edge)
   }
   for (const e of Object.values(display?.connections ?? {})) {
+    if (filtered && !isPendingEdge(e.id)) continue // the page leaves it out
     if (edgesInView.has(e.id) || !drawable(e.fromId, e.toId)) continue
     if (folded.has(e.fromId) || folded.has(e.toId)) continue
     edges.push(
@@ -346,6 +357,9 @@ export function buildDecor(
   }
   return [...out, ...nested]
 }
+
+/** A connection the server hasn't confirmed: it still carries the ref the canvas gave it. */
+const isPendingEdge = (id: string) => id.startsWith('edge_')
 
 function edgeOf(
   id: string,

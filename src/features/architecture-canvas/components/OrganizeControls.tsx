@@ -31,7 +31,8 @@ export function OrganizeMenu({
   onFrame: (frame: FrameId) => void
   onTidy: () => void
   onOrganize: () => void
-  onOrganizeWithAi: () => void
+  /** Absent where the diagram agent can't work (it designs the main diagram). */
+  onOrganizeWithAi?: () => void
   busy: boolean
   disabled: boolean
 }) {
@@ -52,13 +53,15 @@ export function OrganizeMenu({
             <p className="text-ink-3 text-2xs">Zones, flow left to right; preview first</p>
           </div>
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onOrganizeWithAi}>
-          <Sparkles className="size-4" />
-          <div>
-            <p>Organize with AI</p>
-            <p className="text-ink-3 text-2xs">The diagram agent designs it; preview first</p>
-          </div>
-        </DropdownMenuItem>
+        {onOrganizeWithAi && (
+          <DropdownMenuItem onSelect={onOrganizeWithAi}>
+            <Sparkles className="size-4" />
+            <div>
+              <p>Organize with AI</p>
+              <p className="text-ink-3 text-2xs">The diagram agent designs it; preview first</p>
+            </div>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={onTidy}>
           <LayoutGrid className="size-4" />
           <div>

@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 
-import { reloadGraph, submitUiActions, undo } from '@/services/changeset.service'
+import { redo, reloadGraph, submitUiActions, undo } from '@/services/changeset.service'
 import type { ComponentOut, GraphOut } from '@/shared/api/sdk'
 import {
   applyOps,
@@ -438,5 +438,55 @@ describe('submitUiActions', () => {
     ])
     expect(useGraphStore.getState().undoStack).toHaveLength(0)
     await reloadGraph()
+  })
+  it('redoes an added component under its new id, and later steps follow it', async () => {
+    const sent: unknown[][] = []
+    let revision = 1
+    let id = 0
+    let components: ComponentOut[] = []
+    server.use(
+      http.post('*/v1/architectures/arc_1/ui/actions', async ({ request }) => {
+        const { actions } = (await request.json()) as { actions: { type: string }[] }
+        sent.push(actions)
+        const type = actions[0]!.type
+        const idMap: Record<string, string> = type === 'add' ? { q: `cmp_new${++id}` } : {}
+        if (type === 'add') components = [cmp(idMap.q!, { overrides: { size: 1 } })]
+        if (type === 'remove') components = []
+        revision += 1
+        return HttpResponse.json({
+          applied: true,
+          dryRun: false,
+          baseRevision: revision - 1,
+          revision,
+          changeSetId: `chs_${revision}`,
+          idMap,
+          ops: [],
+          issues: [],
+          layoutRevision: null,
+          placed: [],
+          errorCode: null,
+          message: null,
+        })
+      }),
+      http.get('*/v1/architectures/arc_1/graph', () =>
+        HttpResponse.json(graphOut(revision, components)),
+      ),
+    )
+    await submitUiActions([{ type: 'add', kind: 'aws_sqs_queue', ref: 'q' }])
+    await reloadGraph()
+    await submitUiActions([{ type: 'update', componentId: 'cmp_new1', config: { size: 2 } }])
+    await reloadGraph()
+    for (const step of [undo, undo, redo, redo]) {
+      expect(await step()).toBe(true)
+      await reloadGraph()
+    }
+    expect(sent.at(-1)).toMatchObject([
+      { type: 'update', componentId: 'cmp_new2', config: { size: 2 } },
+    ])
+    // A new edit forgets what was undone.
+    await undo()
+    await reloadGraph()
+    await submitUiActions([{ type: 'update', componentId: 'cmp_new2', config: { size: 9 } }])
+    expect(await redo()).toBe(false)
   })
 })

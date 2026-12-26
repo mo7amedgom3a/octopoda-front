@@ -203,6 +203,7 @@ function buildView(
   return {
     architectureId: '',
     viewId: 'version',
+    page: { id: 'default', title: 'Version', kind: 'main' },
     revision: graph.revision,
     layoutMode: 'auto',
     components,

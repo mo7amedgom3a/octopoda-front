@@ -3,12 +3,16 @@ import { useMemo, useState } from 'react'
 
 import { KindIcon, type KindCategory, toCategory } from '@/components/data'
 import { useCanvasUi } from '@/canvas/ui-store'
+import type { NewItem } from '@/canvas/drawing/document'
 import type { KindOut } from '@/shared/api/sdk'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { ScrollArea } from '@/shared/ui/scroll-area'
 import { Switch } from '@/shared/ui/switch'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
+
+import { Decorations } from './Decorations'
 
 export const KIND_MIME = 'application/x-octopoda-kind'
 
@@ -24,8 +28,51 @@ const GROUPS: { key: KindCategory; label: string }[] = [
   { key: 'generic', label: 'Other' },
 ]
 
-/** Kinds to drag onto the canvas, grouped by category. Enter adds the focused kind. */
+/** What can be added: components of the architecture, or decorations that are only drawn. */
 export function Palette({
+  catalog,
+  onAdd,
+  onDecorate,
+}: {
+  catalog: ReadonlyMap<string, KindOut>
+  onAdd: (kind: string) => void
+  onDecorate: (what: NewItem) => void
+}) {
+  const setOpen = useCanvasUi((s) => s.setPaletteOpen)
+  return (
+    <aside className="bg-surface h-full w-60 shrink-0 border-r" aria-label="Components">
+      <Tabs defaultValue="components" className="h-full gap-0">
+        <div className="flex items-center gap-1 border-b p-2">
+          <TabsList className="h-7! flex-1">
+            <TabsTrigger value="components" className="text-xs">
+              Components
+            </TabsTrigger>
+            <TabsTrigger value="decorations" className="text-xs">
+              Decorations
+            </TabsTrigger>
+          </TabsList>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setOpen(false)}
+            aria-label="Close palette"
+          >
+            <X />
+          </Button>
+        </div>
+        <TabsContent value="components" className="flex min-h-0 flex-1 flex-col">
+          <Kinds catalog={catalog} onAdd={onAdd} />
+        </TabsContent>
+        <TabsContent value="decorations" className="flex min-h-0 flex-1 flex-col">
+          <Decorations onAdd={onDecorate} />
+        </TabsContent>
+      </Tabs>
+    </aside>
+  )
+}
+
+/** Kinds to drag onto the canvas, grouped by category. Enter adds the focused kind. */
+function Kinds({
   catalog,
   onAdd,
 }: {
@@ -35,7 +82,6 @@ export function Palette({
 }) {
   const [q, setQ] = useState('')
   const [all, setAll] = useState(false)
-  const setOpen = useCanvasUi((s) => s.setPaletteOpen)
   const setDraggingKind = useCanvasUi((s) => s.setDraggingKind)
   const setDrop = useCanvasUi((s) => s.setDrop)
 
@@ -60,10 +106,7 @@ export function Palette({
   }, [catalog, q, all])
 
   return (
-    <aside
-      className="bg-surface flex h-full w-60 shrink-0 flex-col border-r"
-      aria-label="Components"
-    >
+    <>
       <div className="flex items-center gap-1 border-b p-2">
         <div className="relative flex-1">
           <Search className="text-ink-4 pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2" />
@@ -75,14 +118,6 @@ export function Palette({
             className="h-7 pl-7 text-sm"
           />
         </div>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => setOpen(false)}
-          aria-label="Close palette"
-        >
-          <X />
-        </Button>
       </div>
       <ScrollArea className="min-h-0 flex-1">
         <div className="space-y-4 p-2">
@@ -137,6 +172,6 @@ export function Palette({
           Show helper kinds
         </Label>
       </div>
-    </aside>
+    </>
   )
 }

@@ -64,10 +64,14 @@ interface SubmitOptions {
   label?: string
   /** Record an inverse for undo (default true). */
   undoable?: boolean
+  /** This is an undone edit being done again: what else was undone can still be redone. */
+  redone?: boolean
   /** Don't toast failures; the caller shows them (e.g. the intent picker). */
   quiet?: boolean
   /** Re-apply on a stale revision even if someone changed the same fields ("Keep mine"). */
   force?: boolean
+  /** The canvas page whose layout the positions belong to (default: the main diagram). */
+  viewId?: string
   /** Skip the question about components defined in the person's own Terraform (undo). */
   confirmed?: boolean
 }
@@ -107,12 +111,13 @@ async function dispatch(
   baseRevision: number,
   actions: UiAction[],
   dryRun: boolean,
+  viewId?: string,
   key?: string,
 ) {
   return unwrap(
     dispatchActionsV1ArchitecturesArchitectureUiActionsPost({
       path: { architecture: arcId },
-      body: { baseRevision, actions, dryRun },
+      body: { baseRevision, actions, dryRun, viewId },
       headers: key ? { [IDEMPOTENCY_HEADER]: key } : undefined,
       throwOnError: true,
     }),
@@ -120,8 +125,8 @@ async function dispatch(
 }
 
 /** Validate a batch without writing (drop previews, connection hints). Never throws. */
-export async function dryRunUiActions(actions: UiAction[]): Promise<SubmitResult> {
-  return submitUiActions(actions, { dryRun: true, quiet: true })
+export async function dryRunUiActions(actions: UiAction[], viewId?: string): Promise<SubmitResult> {
+  return submitUiActions(actions, { dryRun: true, quiet: true, viewId })
 }
 
 export async function submitUiActions(
@@ -140,7 +145,7 @@ export async function submitUiActions(
 
   if (opts.dryRun) {
     try {
-      const out = await dispatch(arcId, committed.revision, actions, true)
+      const out = await dispatch(arcId, committed.revision, actions, true, opts.viewId)
       return { ok: true, out }
     } catch (error) {
       return failure(error)
@@ -163,12 +168,21 @@ export async function submitUiActions(
   let base = committed.revision
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const out = await dispatch(arcId, base, actions, false, newIntentKey())
+      const out = await dispatch(arcId, base, actions, false, opts.viewId, newIntentKey())
       onApplied(entryId, touchesGraph, out)
       if (opts.undoable !== false && touchesGraph && out.applied) {
         const inverse = inverseActions(actions, before, out.idMap as Record<string, string>)
         if (inverse && inverse.length > 0) {
-          useGraphStore.getState().pushUndo({ label: opts.label ?? 'Edit', inverse })
+          useGraphStore.getState().pushUndo(
+            {
+              label: opts.label ?? 'Edit',
+              inverse,
+              actions,
+              idMap: out.idMap as Record<string, string>,
+              viewId: opts.viewId,
+            },
+            opts.redone,
+          )
         }
       }
       return { ok: true, out }
@@ -186,6 +200,7 @@ export async function submitUiActions(
             kind: 'stale',
             actions,
             label: opts.label ?? 'Edit',
+            viewId: opts.viewId,
             message,
             paths: overlap,
           })
@@ -288,7 +303,11 @@ export async function resolveConflict(resolution: Extract<Resolution, 'mine' | '
       toast.success('Took their change')
       return
     }
-    const result = await submitUiActions(conflict.actions, { label: conflict.label, force: true })
+    const result = await submitUiActions(conflict.actions, {
+      label: conflict.label,
+      viewId: conflict.viewId,
+      force: true,
+    })
     if (result.ok) toast.success('Kept your change')
     return
   }
@@ -325,5 +344,27 @@ export async function undo(): Promise<boolean> {
     label: `Undo ${entry.label}`,
   })
   if (!result.ok) toast.error(`Couldn't undo: ${result.message}`)
+  else if (entry.actions) useGraphStore.getState().pushRedo(entry)
   return result.ok
+}
+
+/** Do the last undone edit again. */
+export async function redo(): Promise<boolean> {
+  const entry = useGraphStore.getState().popRedo()
+  if (!entry?.actions) return false
+  const result = await submitUiActions(entry.actions, {
+    label: entry.label,
+    viewId: entry.viewId,
+    confirmed: true,
+    redone: true,
+  })
+  if (!result.ok) {
+    toast.error(`Couldn't redo: ${result.message}`)
+    return false
+  }
+  for (const [ref, id] of Object.entries(entry.idMap ?? {})) {
+    const again = (result.out.idMap as Record<string, string>)[ref]
+    if (again && again !== id) useGraphStore.getState().renameInRedo(id, again)
+  }
+  return true
 }
