@@ -6,8 +6,10 @@ import { queryClient } from '@/shared/api/query-client'
 import {
   applyDraftV1ArchitecturesArchitectureLayoutDraftsDraftApplyPost,
   createDraftV1ArchitecturesArchitectureLayoutDraftsPost,
+  createOptionsV1ArchitecturesArchitectureLayoutDraftsOptionsPost,
   discardDraftV1ArchitecturesArchitectureLayoutDraftsDraftDiscardPost,
   type DraftOut,
+  listDraftsV1ArchitecturesArchitectureLayoutDraftsGet,
   getDraftV1ArchitecturesArchitectureLayoutDraftsDraftGet,
   previewViewV1ArchitecturesArchitectureViewPreviewPost,
   revertDraftV1ArchitecturesArchitectureLayoutDraftsDraftRevertPost,
@@ -69,6 +71,32 @@ export async function organizeNow(arcId: string, page: string, frame: FrameId) {
     }),
   )
 }
+
+/** Plan every arrangement that suits the page: up to three drafts of one group, one recommended. */
+export async function compareLayouts(arcId: string, page: string, frame: FrameId) {
+  return unwrap(
+    createOptionsV1ArchitecturesArchitectureLayoutDraftsOptionsPost({
+      path: { architecture: arcId },
+      body: { intent: { direction: 'LR', frame }, viewId: page },
+      throwOnError: true,
+    }),
+  )
+}
+
+/** The drafts planned together, best first. */
+export const draftOptionsQuery = (arcId: string, group: string | undefined) =>
+  queryOptions({
+    queryKey: [...keys.view(arcId), 'draft-options', group] as const,
+    enabled: Boolean(group),
+    queryFn: () =>
+      unwrap(
+        listDraftsV1ArchitecturesArchitectureLayoutDraftsGet({
+          path: { architecture: arcId },
+          query: { group },
+          throwOnError: true,
+        }),
+      ),
+  })
 
 async function settled(arcId: string) {
   await queryClient.invalidateQueries({ queryKey: keys.view(arcId) })

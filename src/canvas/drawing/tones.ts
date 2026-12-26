@@ -23,5 +23,14 @@ export const textOf = (tone: Tone) =>
 /** Lines and icons are always visible: `none` is the neutral colour. */
 export const lineOf = (tone: Tone) => strokeOf(tone === 'none' ? 'neutral' : tone)
 
+/**
+ * Icons drawn in one colour, which take the item's: the open packs, and AWS's general icons (users,
+ * internet, server…), which come only as a file for light and one for dark backgrounds.
+ */
+export const oneColour = (key: string, url: string | null | undefined) =>
+  key.startsWith('open/') ||
+  Boolean(url?.includes('/presentation-icons/')) ||
+  (key.startsWith('aws/resource/') && /-(?:light|dark)\.svg(?:$|\?)/.test(url ?? ''))
+
 export const dashOf = (line: LineStyle) =>
   line === 'dashed' ? '7 5' : line === 'dotted' ? '1.5 4' : undefined

@@ -490,6 +490,19 @@
 .octo-canvas .react-flow__node.dragging > div {
   box-shadow: var(--elev-2);
 }
+/* An empty shape around components: only its border and its words are its own to click. */
+.octo-edge {
+  pointer-events: none;
+}
+.octo-canvas .octo-outline:not(.selected) {
+  pointer-events: none !important;
+}
+.octo-canvas .octo-outline:not(.selected) .octo-edge {
+  pointer-events: stroke;
+}
+.octo-canvas .octo-outline:not(.selected) .octo-words {
+  pointer-events: all;
+}
 .octo-canvas .react-flow__controls {
   border-radius: var(--radius-md);
   overflow: hidden;

@@ -5,6 +5,8 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { ErrorState } from '@/components/feedback'
+import { MAIN_PAGE } from '@/canvas/pages'
+import { useCanvasUi } from '@/canvas/ui-store'
 import { architectureQuery } from '@/features/architecture-canvas'
 import { useOpenProposalId } from '@/features/proposals'
 import { isApiError } from '@/shared/api/errors'
@@ -16,7 +18,15 @@ import { useGraphStore } from '@/stores/graph'
 import { setAgentChatBusy, setAgentChatVisible } from '@/services/own-proposals'
 
 import { agentSessionQuery, agentsQuery } from '../api/queries'
-import { takeAgentAsks } from '@/shared/lib/agent-commands'
+import { takeAgentAsks, takeMentions } from '@/shared/lib/agent-commands'
+import {
+  type Mention,
+  mentionContext,
+  mentionsIn,
+  type PickedMention,
+  sameMention,
+  tokenFor,
+} from '@/shared/lib/mentions'
 
 import { useCancelAgentRun, useSendAgentMessage, useStartAgentSession } from '../api/mutations'
 import { agentNames } from '../lib/labels'
@@ -25,9 +35,11 @@ import { hydratedRun } from '../lib/stream'
 import { selectActiveRun, useAgentStore } from '../store'
 import type { LiveRun, PendingTurn } from '../types'
 import { useAgentSession } from '../hooks/useAgentSession'
+import { useCanvasSelection } from '../hooks/useCanvasSelection'
 import { AgentPicker } from './AgentPicker'
 import { ChatEmpty } from './ChatEmpty'
 import { Composer } from './Composer'
+import { SessionList } from './SessionList'
 import { Transcript } from './Transcript'
 
 type Variant = 'panel' | 'page'
@@ -57,7 +69,13 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
   const proposalId = useOpenProposalId()
   const names = useMemo(() => agentNames(catalog.data?.agents), [catalog.data])
 
+  // Next to the canvas, a message is about the open page and what is selected on it.
+  const openPage = useCanvasUi((s) => s.lastPage[arcId]) ?? MAIN_PAGE
+  const page = variant === 'panel' ? openPage : null
+  const { selected, leaveOut } = useCanvasSelection(arcId, page)
+
   const [draft, setDraft] = useState('')
+  const [picked, setPicked] = useState<PickedMention[]>([])
   const [agent, setAgent] = useState('chat')
   const [sendError, setSendError] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
@@ -219,10 +237,25 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
     const text = draft.trim()
     if (!text || !canUse || running || waiting || starting || send.isPending) return
     const chosen = pickedAgent
-    const context = chosen === 'reviewer' && proposalId ? { proposalId } : undefined
+    const mentions = [...mentionsIn(text, picked), ...selected]
+    const context = {
+      ...(chosen === 'reviewer' && proposalId ? { proposalId } : {}),
+      ...(page ? { page } : {}),
+      ...(mentions.length > 0 ? { mentions: mentionContext(mentions) } : {}),
+    }
     setDraft('')
     const sent = await sendTurn(text, chosen, context)
-    if (!sent) setDraft(text)
+    if (sent) setPicked([])
+    else setDraft(text)
+  }
+
+  /** Remember what `@token` stands for; the token is unique among the mentions of this message. */
+  function onMention(mention: Mention): string {
+    const token = tokenFor(mention, picked)
+    if (!picked.some((other) => sameMention(other, mention))) {
+      setPicked([...picked, { ...mention, token }])
+    }
+    return token
   }
 
   /** Send one turn (creating the chat on the first one). Returns false when it failed. */
@@ -275,6 +308,22 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
     })
   }, [arcId, busy])
 
+  // "Mention in chat" on the canvas.
+  const onMentionRef = useRef(onMention)
+  onMentionRef.current = onMention
+  useEffect(() => {
+    if (!canUse) return
+    return takeMentions(arcId, (mention) => {
+      const token = onMentionRef.current(mention)
+      setDraft((text) => `${text}${text && !/\s$/.test(text) ? ' ' : ''}@${token} `)
+      requestAnimationFrame(() => {
+        const input = inputRef.current
+        input?.focus()
+        input?.setSelectionRange(input.value.length, input.value.length)
+      })
+    })
+  }, [arcId, canUse])
+
   function onDraftChange(value: string) {
     setDraft(value)
     if (sendError) setSendError(null)
@@ -301,9 +350,22 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
     useAgentStore.getState().newChat(arcId)
     forgetLastSession(arcId)
     setDraft('')
+    setPicked([])
     setSendError(null)
     send.resetIntent()
     onSession?.(undefined)
+  }
+
+  /** Another chat of this architecture. One that is still answering keeps going in the background. */
+  function onOpenChat(session: string) {
+    if (session === active) return
+    useAgentStore.getState().setActive(arcId, session)
+    rememberLastSession(arcId, session)
+    setDraft('')
+    setPicked([])
+    setSendError(null)
+    send.resetIntent()
+    onSession?.(session)
   }
 
   function onSuggestion(text: string) {
@@ -346,6 +408,7 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
           </span>
         )}
         <div className="ml-auto flex items-center gap-1">
+          <SessionList arcId={arcId} active={active} onOpen={onOpenChat} />
           {variant === 'panel' && (
             <Button variant="ghost" size="icon-xs" asChild>
               <Link
@@ -403,6 +466,7 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
               pending={pending}
               live={live}
               names={names}
+              onCanvas={variant === 'panel'}
             />
           )}
         </div>
@@ -424,6 +488,11 @@ export function AgentChat({ arcId, variant = 'panel', sessionId, onSession }: Ag
         <div className={cn('shrink-0 border-t', variant === 'page' && 'bg-canvas')}>
           <div className={cn(variant === 'page' && 'mx-auto w-full max-w-[760px]')}>
             <Composer
+              arcId={arcId}
+              page={page}
+              onMention={onMention}
+              selected={selected}
+              onLeaveOut={leaveOut}
               value={draft}
               onChange={onDraftChange}
               onSend={() => void onSend()}

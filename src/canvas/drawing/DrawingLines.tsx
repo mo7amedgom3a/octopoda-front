@@ -5,9 +5,9 @@ import { useHotkeys } from 'react-hotkeys-hook'
 import { useGraphStore } from '@/stores/graph'
 
 import type { Rect } from '../collisions'
+import { titleOf } from '../routing'
 import {
   type ConnectorEnd,
-  connectorEnds,
   type Drawing,
   type DrawingConnector,
   MAX_LABEL,
@@ -16,30 +16,44 @@ import {
 } from './document'
 import { DrawingText } from './DrawingText'
 import { lineLayer } from './flow'
-import { endAt, type Guides, linePath, newBends, type Thing } from './geometry'
+import {
+  type Blocks,
+  endAt,
+  type Guides,
+  type Laid,
+  layLine,
+  linePath,
+  newBends,
+  type Thing,
+} from './geometry'
 import { addLine, newLine } from './lines'
+import type { DrawnDiff } from './preview'
 import { useDrawing } from './store'
 import { dashOf, lineOf } from './tones'
 
 type Point = { x: number; y: number }
 
 /** What React Flow draws now (mid-drag too), as things a line can be attached to. */
-function useThings(): { rects: Map<string, Rect>; things: Thing[] } {
+function useThings(): { rects: Map<string, Rect>; things: Thing[]; blocks: Blocks } {
   const nodes = useNodes()
   const rf = useReactFlow()
   return useMemo(() => {
     const rects = new Map<string, Rect>()
     const things: (Thing & { z: number })[] = []
+    const cards: { id: string; rect: Rect }[] = []
+    const titles: Rect[] = []
     for (const node of nodes) {
       if (node.type !== 'drawing' && node.type !== 'resource' && node.type !== 'container') continue
       const at = rf.getInternalNode(node.id)?.internals.positionAbsolute ?? node.position
       const rect = { ...at, width: node.width ?? 0, height: node.height ?? 0 }
       rects.set(node.id, rect)
       const z = node.zIndex ?? 0
+      if (node.type === 'container' && !node.data.collapsed) titles.push(titleOf(rect))
+      else if (z >= 0) cards.push({ id: node.id, rect })
       things.push({ id: node.id, rect, frame: node.type === 'container' || z < 0, z })
     }
     things.sort((a, b) => a.z - b.z)
-    return { rects, things }
+    return { rects, things, blocks: { cards, titles } }
   }, [nodes, rf])
 }
 
@@ -51,13 +65,16 @@ export function DrawingLines({
   doc,
   editable,
   guides,
+  diff,
 }: {
   doc: Drawing
+  /** In a preview: what the draft does to each line. */
+  diff?: ReadonlyMap<string, DrawnDiff>
   editable: boolean
   guides: Guides | null
 }) {
   const rf = useReactFlow()
-  const { rects, things } = useThings()
+  const { rects, things, blocks } = useThings()
   const selection = useDrawing((s) => s.selection)
   const tool = useDrawing((s) => s.tool)
   const editing = useDrawing((s) => s.editing)
@@ -86,7 +103,7 @@ export function DrawingLines({
     <>
       <ViewportPortal>
         {lines.map((line) => {
-          const { source, target: end } = connectorEnds(line, rects)
+          const { source, target: end, way } = layLine(line, rects, blocks)
           return (
             <Line
               key={line.id}
@@ -97,9 +114,11 @@ export function DrawingLines({
               tx={end.x}
               ty={end.y}
               tside={end.side}
+              way={way && JSON.stringify(way)}
               editable={editable && !drawingLine}
               selected={selection.includes(line.id)}
               editing={editing === line.id}
+              diff={diff?.get(line.id)}
             />
           )
         })}
@@ -110,7 +129,7 @@ export function DrawingLines({
               <Handles
                 key={line.id}
                 line={line}
-                rects={rects}
+                laid={layLine(line, rects, blocks)}
                 onMove={(change, e) => {
                   const p = at(e)
                   setLive(change(p, endAt(p, things)))
@@ -177,9 +196,11 @@ const Line = memo(function Line({
   tx,
   ty,
   tside,
+  way,
   editable,
   selected,
   editing,
+  diff,
 }: {
   line: DrawingConnector
   sx: number
@@ -188,13 +209,16 @@ const Line = memo(function Line({
   tx: number
   ty: number
   tside: 'top' | 'right' | 'bottom' | 'left'
+  /** The worked-out points, as text: the line is drawn again only when they change. */
+  way?: string
   editable: boolean
   selected: boolean
   editing: boolean
+  diff?: DrawnDiff
 }) {
   const source = { x: sx, y: sy, side: sside }
   const target = { x: tx, y: ty, side: tside }
-  const path = linePath(line, source, target)
+  const path = linePath(line, source, target, way ? (JSON.parse(way) as Point[]) : undefined)
   const color = selected ? 'var(--edge-selected)' : lineOf(line.tone ?? 'neutral')
   const zIndex = lineLayer(line.z ?? 0)
   const pick = (e: React.MouseEvent) => {
@@ -212,8 +236,9 @@ const Line = memo(function Line({
     <>
       <svg
         className="pointer-events-none absolute top-0 left-0 size-px overflow-visible"
-        style={{ zIndex }}
+        style={{ zIndex, opacity: diff === 'removed' ? 0.4 : undefined }}
         data-testid="drawing-line"
+        data-diff={diff}
         data-id={line.id}
         data-selected={selected || undefined}
       >
@@ -227,6 +252,16 @@ const Line = memo(function Line({
             className="nopan nodrag nokey"
             onClick={pick}
             onDoubleClick={type}
+          />
+        )}
+        {diff && (
+          <path
+            d={path.d}
+            fill="none"
+            stroke={`var(--diff-${diff})`}
+            strokeWidth={8}
+            strokeOpacity={0.25}
+            strokeLinecap="round"
           />
         )}
         <path
@@ -287,20 +322,20 @@ type Change = (at: Point, end: ConnectorEnd) => DrawingConnector
 /** The ends (drag onto a thing, or into the open), the bends, and where a new bend can start. */
 function Handles({
   line,
-  rects,
+  laid,
   onMove,
   onDone,
   onCancel,
 }: {
   line: DrawingConnector
-  rects: Map<string, Rect>
+  laid: Laid
   onMove: (change: Change, e: React.PointerEvent) => void
   onDone: () => void
   onCancel: () => void
 }) {
-  const { source, target } = connectorEnds(line, rects)
+  const { source, target, way } = laid
   const bends = line.waypoints ?? []
-  const middle = linePath(line, source, target).label
+  const middle = linePath(line, source, target, way).label
   const whole = (p: Point) => ({ x: Math.round(p.x), y: Math.round(p.y) })
   // The bend being pulled out: it exists in the line from the first move on.
   const [pulled, setPulled] = useState<{ index: number; before: Point[] } | null>(null)

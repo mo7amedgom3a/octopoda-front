@@ -1,4 +1,4 @@
-/** Remembers the last chat per architecture on this browser (there is no list-sessions endpoint). */
+/** Remembers the last chat per architecture on this browser. */
 const PREFIX = 'octopoda-agent:'
 
 function key(arcId: string) {

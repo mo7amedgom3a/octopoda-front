@@ -4,7 +4,9 @@ import { useDeferredValue, useState } from 'react'
 
 import type { NewItem } from '@/canvas/drawing/document'
 import { useDrawing } from '@/canvas/drawing/store'
+import { oneColour } from '@/canvas/drawing/tones'
 import { ErrorState } from '@/components/feedback'
+import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import {
   Dialog,
@@ -190,8 +192,11 @@ function IconTile({
           alt=""
           loading="lazy"
           draggable={false}
-          // Pack icons are black; they follow the theme.
-          className={name.startsWith('open/') ? 'size-5 dark:invert' : 'size-6'}
+          // One-colour icons are black; they follow the theme.
+          className={cn(
+            name.startsWith('open/') ? 'size-5' : 'size-6',
+            oneColour(name, url) && 'dark:invert',
+          )}
         />
       )}
     </Tile>

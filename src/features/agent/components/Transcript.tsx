@@ -1,8 +1,11 @@
 import { ChevronRight } from 'lucide-react'
 
 import { RelativeTime } from '@/components/data'
+import { sendCanvasCommand } from '@/shared/lib/canvas-commands'
+import type { Mention } from '@/shared/lib/mentions'
 import { MarkdownText } from '@/shared/ui/markdown'
 import type {
+  AgentMentionOut,
   AgentMessageOut,
   AgentRunOut,
   AgentToolCallOut,
@@ -12,11 +15,14 @@ import { agentName } from '../lib/labels'
 import { isSandboxTool, toolState } from '../lib/stream'
 import { type AgentInterrupt, parseInterrupt } from '../schemas/events'
 import type { LiveRun as LiveRunModel, PendingTurn, ToolPart } from '../types'
+import { canvasDraftOf } from '../lib/canvas-draft'
 import { layoutDraftOf } from '../lib/layout-draft'
+import { CanvasDraftCard } from './CanvasDraftCard'
 import { LayoutDraftCard } from './LayoutDraftCard'
 import { AgentProposalCard } from './ProposalCard'
 import { InterruptCard } from './InterruptCard'
 import { LiveRun } from './LiveRun'
+import { MentionChip } from './MentionChips'
 import { ToolStep } from './ToolStep'
 
 /** Committed transcript + optimistic turns + any run still streaming, in send order. */
@@ -27,6 +33,7 @@ export function Transcript({
   pending,
   live,
   names,
+  onCanvas = false,
 }: {
   arcId: string
   messages: AgentMessageOut[]
@@ -34,6 +41,8 @@ export function Transcript({
   pending: PendingTurn[]
   live: LiveRunModel[]
   names?: Record<string, string>
+  /** The canvas is next to the chat: a mention can be shown on it. */
+  onCanvas?: boolean
 }) {
   // While the transcript refetch settles, the live run and the committed message can both be here.
   // The live run wins (it has the streamed text); the committed copy takes over when it is dropped.
@@ -54,7 +63,13 @@ export function Transcript({
     <div className="space-y-5">
       {committed.map((message) =>
         message.role === 'user' ? (
-          <UserTurn key={message.id} text={message.text} at={message.createdAt} />
+          <UserTurn
+            key={message.id}
+            text={message.text}
+            at={message.createdAt}
+            mentions={message.mentions}
+            onCanvas={onCanvas}
+          />
         ) : message.role === 'assistant' ? (
           <AssistantTurn
             key={message.id}
@@ -75,17 +90,50 @@ export function Transcript({
   )
 }
 
-function UserTurn({ text, at, sending }: { text: string; at: string | number; sending?: boolean }) {
+function UserTurn({
+  text,
+  at,
+  sending,
+  mentions = [],
+  onCanvas = false,
+}: {
+  text: string
+  at: string | number
+  sending?: boolean
+  mentions?: AgentMentionOut[]
+  onCanvas?: boolean
+}) {
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="bg-sunken max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap">
         {text}
       </div>
+      {mentions.length > 0 && (
+        <div
+          className="flex max-w-[85%] flex-wrap justify-end gap-1"
+          data-testid="message-mentions"
+        >
+          {mentions.map((item) => {
+            const mention = item as Mention
+            const show = onCanvas ? showOnCanvas(item) : undefined
+            return <MentionChip key={`${item.type}:${item.id}`} mention={mention} onOpen={show} />
+          })}
+        </div>
+      )}
       <p className="text-2xs text-ink-4">
         {sending ? 'Sending…' : <RelativeTime value={new Date(at)} />}
       </p>
     </div>
   )
+}
+
+/** What a click on a mention does on the canvas (an icon of the library is not on it). */
+function showOnCanvas({ type, id, page }: AgentMentionOut): (() => void) | undefined {
+  if (type === 'component') return () => sendCanvasCommand({ type: 'focus', componentId: id })
+  if (type === 'page') return () => sendCanvasCommand({ type: 'open-page', page: id })
+  if (type === 'item' && page)
+    return () => sendCanvasCommand({ type: 'open-page', page, itemId: id })
+  return undefined
 }
 
 function AssistantTurn({
@@ -106,7 +154,9 @@ function AssistantTurn({
   // A reload has no live run: the transcript's run row says it is still waiting, and the message
   // carries the pending interrupt. Once the run moves on, the card is stale and disappears.
   const interrupt = run?.status === 'interrupted' ? interruptOf(message) : null
-  const layout = message.runId && message.runId === run?.id ? layoutDraftOf(run.report) : null
+  const report = message.runId && message.runId === run?.id ? run.report : null
+  const layout = layoutDraftOf(report)
+  const canvas = canvasDraftOf(report)
   return (
     <div className="space-y-2">
       <p className="text-2xs text-ink-4 flex items-center gap-1.5">
@@ -119,6 +169,7 @@ function AssistantTurn({
         <InterruptCard runId={message.runId} sessionId={run.sessionId} interrupt={interrupt} />
       )}
       {layout && <LayoutDraftCard report={layout} />}
+      {canvas && <CanvasDraftCard arcId={arcId} report={canvas} />}
       {message.proposalId && (
         <AgentProposalCard arcId={arcId} proposalId={message.proposalId} report={run?.report} />
       )}

@@ -1,3 +1,6 @@
+export { canvasDraftQuery, revertCanvasDraft } from './api/canvas-drafts'
+export { iconsQuery } from './api/icons'
+export { pagesQuery } from './api/pages'
 export { architectureQuery, catalogQuery, viewQuery } from './api/queries'
 export { ArchitectureCanvas } from './components/ArchitectureCanvas'
 export { StudioHeader } from './components/StudioHeader'

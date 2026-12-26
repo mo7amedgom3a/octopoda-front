@@ -100,6 +100,8 @@ export const keys = {
   audit: (org: string, params?: Params) => ['audit', org, params ?? {}] as const,
 
   agents: () => ['agents'] as const,
+  /** The chats of one architecture. */
+  agentSessions: (arcId: string) => ['agent-sessions', arcId] as const,
   /** The transcript and runs of one agent chat (FE-07). */
   agentSession: (sessionId: string) => ['agent-session', sessionId] as const,
 

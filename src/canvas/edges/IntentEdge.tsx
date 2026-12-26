@@ -4,7 +4,9 @@ import { memo } from 'react'
 import { useCanvasUi } from '../ui-store'
 import { cn } from '@/shared/lib/utils'
 
+import { halfway, rounded } from '../drawing/geometry'
 import type { CanvasEdge } from '../model'
+import type { Point } from '../routing'
 import { intentFamily, intentLabel } from '../rules'
 
 const DASH: Record<string, string | undefined> = {
@@ -12,6 +14,26 @@ const DASH: Record<string, string | undefined> = {
   event: 'var(--edge-dash-event)',
   route: undefined,
   security: 'var(--edge-dash-security)',
+}
+
+/** How far a handle's middle may be from the border it sits on. */
+const NEAR = 8
+
+/** The worked-out way, while both ends are still where it was made for (not while one is dragged). */
+function along(
+  route: readonly Point[] | undefined,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): [string, number, number] | null {
+  const first = route?.[0]
+  const last = route?.at(-1)
+  if (!route || !first || !last) return null
+  const near = (p: Point, q: { x: number; y: number }) =>
+    Math.abs(p[0] - q.x) <= NEAR && Math.abs(p[1] - q.y) <= NEAR
+  if (!near(first, from) || !near(last, to)) return null
+  const points = route.map(([x, y]) => ({ x, y }))
+  const label = halfway(points)
+  return [rounded(points), label.x, label.y]
 }
 
 /** Labels sit over the lines (edges are drawn at 2000, see `edgeOf`). */
@@ -31,15 +53,17 @@ export const IntentEdge = memo(function IntentEdge(props: EdgeProps<CanvasEdge>)
     data,
     markerEnd,
   } = props
-  const [path, labelX, labelY] = getSmoothStepPath({
-    sourceX,
-    sourceY,
-    targetX,
-    targetY,
-    sourcePosition,
-    targetPosition,
-    borderRadius: 10,
-  })
+  const [path, labelX, labelY] =
+    along(data?.route, { x: sourceX, y: sourceY }, { x: targetX, y: targetY }) ??
+    getSmoothStepPath({
+      sourceX,
+      sourceY,
+      targetX,
+      targetY,
+      sourcePosition,
+      targetPosition,
+      borderRadius: 10,
+    })
   const intent = data?.intent ?? ''
   const hovered = useCanvasUi((s) => s.hoverEdge === id)
   return (

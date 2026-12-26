@@ -5,8 +5,18 @@ export interface Metrics {
   readableZoom?: number | null
 }
 
+/** One arrangement of the page, saved as a draft of its own. */
+export interface LayoutOption {
+  draftId: string
+  title: string
+  reason: string
+  recommended?: boolean
+}
+
 /** The diagram designer's report: a layout draft to preview on the canvas (nothing moved yet). */
 export interface LayoutDraftReport {
+  /** The arrangements it compared, best first; `draftId` is the recommended one. */
+  options?: LayoutOption[]
   draftId?: string
   after?: Metrics | null
   before?: Metrics | null

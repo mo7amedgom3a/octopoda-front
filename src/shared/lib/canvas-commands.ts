@@ -7,6 +7,10 @@ export type CanvasCommand =
   | { type: 'focus'; componentId: string }
   /** Show a layout draft (from the diagram agent) on the canvas, to apply or discard. */
   | { type: 'preview-layout'; draftId: string }
+  /** Show drawings and looks the agent prepared, to apply or discard. */
+  | { type: 'preview-canvas'; draftId: string }
+  /** Open a page and, when given, select something drawn on it. */
+  | { type: 'open-page'; page: string; itemId?: string }
 
 type Listener = (command: CanvasCommand) => void
 

@@ -4,6 +4,7 @@ import { memo, useState } from 'react'
 
 import { cn } from '@/shared/lib/utils'
 
+import { DiffMark } from '../nodes/DiffMark'
 import { NodeHandles } from '../nodes/NodeHandles'
 import {
   type DrawingItem,
@@ -16,7 +17,13 @@ import {
 import { DrawingText } from './DrawingText'
 import type { DrawingNodeType } from './flow'
 import { componentRects, useDrawing } from './store'
-import { dashOf, fillOf, lineOf, strokeOf, textOf } from './tones'
+import { dashOf, fillOf, lineOf, oneColour, strokeOf, textOf } from './tones'
+
+const DIFF_RING = {
+  added: 'border-dashed border-diff-added',
+  changed: 'border-diff-changed',
+  removed: 'border-diff-removed',
+} as const
 
 /** An icon, a text or a shape on the canvas. It is a picture: the architecture never sees it. */
 export const DrawingNode = memo(function DrawingNode({
@@ -27,7 +34,7 @@ export const DrawingNode = memo(function DrawingNode({
   width = data.item.width,
   height = data.item.height,
 }: NodeProps<DrawingNodeType>) {
-  const { item } = data
+  const { item, diff } = data
   const style = styleOf(item)
   const editing = useDrawing((s) => s.editing === id)
   const alone = useDrawing((s) => s.selection.length === 1)
@@ -56,7 +63,7 @@ export const DrawingNode = memo(function DrawingNode({
     />
   ) : (
     item.text && (
-      <span className="w-full break-words whitespace-pre-wrap" style={words}>
+      <span className="octo-words w-full break-words whitespace-pre-wrap" style={words}>
         {item.text}
       </span>
     )
@@ -65,7 +72,7 @@ export const DrawingNode = memo(function DrawingNode({
     <div
       data-testid={`drawing-${item.type}`}
       data-locked={item.locked || undefined}
-      className="group relative h-full w-full"
+      className={cn('group relative h-full w-full', diff === 'removed' && 'opacity-40')}
       onDoubleClick={() => {
         if (isConnectable && !item.locked) useDrawing.getState().setEditing(id)
       }}
@@ -107,6 +114,16 @@ export const DrawingNode = memo(function DrawingNode({
           </>
         )}
       </div>
+      {diff && (
+        <div
+          className={cn(
+            'pointer-events-none absolute -inset-1.5 rounded-md border',
+            DIFF_RING[diff],
+          )}
+        >
+          <DiffMark diff={diff} className="-top-6 right-0" />
+        </div>
+      )}
       {selected && (
         <div
           data-export="off"
@@ -186,7 +203,7 @@ function TurnHandle({
   )
 }
 
-/** Pack icons have one colour and take the item's; AWS icons keep their own. */
+/** An icon in one colour takes the item's; AWS service icons keep their own. */
 function Icon({ name, color }: { name: string; color: string }) {
   const url = useDrawing((s) => s.icons[name])
   const [broken, setBroken] = useState<string | null>(null)
@@ -202,7 +219,7 @@ function Icon({ name, color }: { name: string; color: string }) {
       </span>
     )
   }
-  const mono = name.startsWith('open/')
+  const mono = oneColour(name, url)
   const mask = `url("${url}") center / contain no-repeat`
   return (
     <span className="relative block h-full w-full">
@@ -255,6 +272,12 @@ function Shape({
       ) : (
         <rect width={w} height={h} rx={kind === 'rounded' ? 12 : 2} style={paint} />
       )}
+      <rect
+        className="octo-edge"
+        width={w}
+        height={h}
+        style={{ fill: 'none', stroke: 'transparent', strokeWidth: 12 }}
+      />
     </svg>
   )
 }

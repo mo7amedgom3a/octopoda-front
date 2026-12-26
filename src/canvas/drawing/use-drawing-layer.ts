@@ -29,6 +29,7 @@ import {
 } from './document'
 import { drawingNodes } from './flow'
 import { type Guides, snap } from './geometry'
+import type { DrawingPreview } from './preview'
 import { drawingKey, setComponentRects, useDrawing, useOpenDrawing } from './store'
 
 type Point = { x: number; y: number }
@@ -42,6 +43,7 @@ export function useDrawingLayer({
   loaded,
   components = NO_RECTS,
   editable,
+  preview = null,
 }: {
   arcId: string
   pageId: string
@@ -49,6 +51,8 @@ export function useDrawingLayer({
   loaded: ViewDrawingOut | null | undefined
   components: ReadonlyMap<string, Rect> | undefined
   editable: boolean
+  /** A drawing the agent prepared: shown instead, and nothing can be edited. */
+  preview?: DrawingPreview | null
 }) {
   const rf = useReactFlow()
   const key = drawingKey(arcId, pageId)
@@ -57,8 +61,8 @@ export function useDrawingLayer({
   const selection = useDrawing((s) => s.selection)
   const clipboard = useDrawing((s) => Boolean(s.clipboard))
   const [guides, setGuides] = useState<Guides | null>(null)
-  const doc: Drawing = visible ? page.doc : EMPTY
-  const canDraw = editable && visible
+  const doc: Drawing = preview ? preview.doc : visible ? page.doc : EMPTY
+  const canDraw = editable && visible && !preview
 
   useEffect(() => useDrawing.getState().open(key), [key])
   useEffect(() => {
@@ -68,7 +72,11 @@ export function useDrawingLayer({
   useEffect(() => setComponentRects(components), [components])
   useEffect(() => (editable ? autosaveDrawings() : undefined), [editable])
 
-  const nodes = useMemo(() => drawingNodes(doc, components, canDraw), [doc, components, canDraw])
+  const diff = preview?.diff
+  const nodes = useMemo(
+    () => drawingNodes(doc, components, canDraw, diff),
+    [doc, components, canDraw, diff],
+  )
 
   // --- adding ----------------------------------------------------------------------------------
 
@@ -251,6 +259,7 @@ export function useDrawingLayer({
   return {
     doc,
     nodes,
+    diff,
     guides,
     canDraw,
     visible,

@@ -37,6 +37,21 @@ export const zAdapterManifestOut = z.object({
 });
 
 /**
+ * AgentMentionOut
+ *
+ * Something the person pointed at, as it was named when they sent the message.
+ */
+export const zAgentMentionOut = z.object({
+    type: z.string(),
+    id: z.string(),
+    name: z.string(),
+    kind: z.string().nullish(),
+    page: z.string().nullish(),
+    icon: z.string().nullish(),
+    iconUrl: z.string().nullish()
+});
+
+/**
  * AgentMessageOut
  */
 export const zAgentMessageOut = z.object({
@@ -48,6 +63,7 @@ export const zAgentMessageOut = z.object({
     runId: z.string().nullish(),
     proposalId: z.string().nullish(),
     sources: z.array(z.record(z.string(), z.unknown())).optional(),
+    mentions: z.array(zAgentMentionOut).optional(),
     interrupt: z.record(z.string(), z.unknown()).nullish(),
     createdAt: z.iso.datetime()
 });
@@ -366,6 +382,18 @@ export const zBreakdownOut = z.object({
 });
 
 /**
+ * CanvasChangesOut
+ *
+ * Ids of drawn elements, and of the components that look different.
+ */
+export const zCanvasChangesOut = z.object({
+    added: z.array(z.string()),
+    changed: z.array(z.string()),
+    removed: z.array(z.string()),
+    components: z.array(z.string())
+});
+
+/**
  * ChangeOrigin
  */
 export const zChangeOrigin = z.enum([
@@ -660,6 +688,17 @@ export const zCoverageOut = z.object({
 });
 
 /**
+ * CreateCanvasDraftIn
+ *
+ * What to draw and how components should look, as operations (``application/canvas_ops.py``):
+ * ``add``, ``line``, ``update``, ``remove`` and ``look``. They say what goes where, not coordinates.
+ */
+export const zCreateCanvasDraftIn = z.object({
+    ops: z.array(z.record(z.string(), z.unknown())).min(1).max(100),
+    viewId: z.string().max(64).optional().default('default')
+});
+
+/**
  * CreateOrgIn
  */
 export const zCreateOrgIn = z.object({
@@ -785,6 +824,12 @@ export const zCompileOut = z.object({
  * DiagramIntentIn
  */
 export const zDiagramIntentIn = z.object({
+    arrangement: z.enum([
+        'auto',
+        'zones',
+        'flow',
+        'availability_zones'
+    ]).optional().default('auto'),
     direction: z.enum(['LR', 'TB']).optional().default('LR'),
     frame: z.union([
         z.enum([
@@ -811,6 +856,24 @@ export const zDiagramIntentIn = z.object({
 export const zCreateDraftIn = z.object({
     intent: zDiagramIntentIn.optional(),
     viewId: z.string().max(64).optional().default('default')
+});
+
+/**
+ * CreateOptionsIn
+ *
+ * Plan the arrangements that suit the page, to compare them. The intent is shared by all.
+ */
+export const zCreateOptionsIn = z.object({
+    intent: zDiagramIntentIn.optional(),
+    viewId: z.string().max(64).optional().default('default'),
+    prefer: z.enum([
+        'zones',
+        'flow',
+        'availability_zones',
+        'tree_right',
+        'tree_down',
+        'designed'
+    ]).nullish()
 });
 
 /**
@@ -1437,6 +1500,27 @@ export const zLayoutDiffOut = z.object({
 });
 
 /**
+ * LayoutOptionOut
+ *
+ * The draft is one of the arrangements that were compared. ``score``: 0-100, higher reads better.
+ */
+export const zLayoutOptionOut = z.object({
+    group: z.string(),
+    strategy: z.enum([
+        'zones',
+        'flow',
+        'availability_zones',
+        'tree_right',
+        'tree_down',
+        'designed'
+    ]),
+    title: z.string(),
+    score: z.number(),
+    reason: z.string(),
+    recommended: z.boolean()
+});
+
+/**
  * LayoutUpdateIn
  */
 export const zLayoutUpdateIn = z.object({
@@ -1661,7 +1745,8 @@ export const zMetricsOut = z.object({
     collapsed: z.int(),
     hidden: z.int(),
     readableZoom: z.number().nullable(),
-    fitsFrame: z.boolean().nullable()
+    fitsFrame: z.boolean().nullable(),
+    covered: z.int().optional().default(0)
 });
 
 /**
@@ -1677,6 +1762,7 @@ export const zDraftSummaryOut = z.object({
         'discarded'
     ]),
     metrics: zMetricsOut,
+    option: zLayoutOptionOut.nullable(),
     createdAt: z.iso.datetime()
 });
 
@@ -1997,15 +2083,6 @@ export const zPreviewPointIn = z.object({
 export const zPreviewSizeIn = z.object({
     width: z.number().gt(0).lte(100000),
     height: z.number().gt(0).lte(100000)
-});
-
-/**
- * PreviewNodeIn
- */
-export const zPreviewNodeIn = z.object({
-    position: zPreviewPointIn,
-    size: zPreviewSizeIn,
-    collapsed: z.boolean().optional().default(false)
 });
 
 /**
@@ -2751,6 +2828,7 @@ export const zDraftOut = z.object({
     intent: zDiagramIntentIn,
     plan: zPlanOut,
     diff: zLayoutDiffOut,
+    option: zLayoutOptionOut.nullable(),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime()
 });
@@ -2849,23 +2927,6 @@ export const zSpacing = z.object({
     autoMargin: z.boolean().optional().default(true),
     autoPadding: z.boolean().optional().default(true),
     margin: z.number().nullish()
-});
-
-/**
- * NodeLayout
- *
- * Position is relative to the parent container, so moving a VPC moves its children.
- */
-export const zNodeLayout = z.object({
-    position: zPoint,
-    size: zSize,
-    relativeTo: z.string().optional().default('parent'),
-    color: zColors.nullish(),
-    edges: zEdgePoints.nullish(),
-    spacing: zSpacing.nullish(),
-    collapsed: z.boolean().optional().default(false),
-    pinned: z.boolean().optional().default(false),
-    z: z.int().optional().default(0)
 });
 
 /**
@@ -3191,6 +3252,31 @@ export const zTone = z.enum([
 ]);
 
 /**
+ * AppearanceIn
+ *
+ * A component's colour on this page (`null` takes it away), and its size as drawn now: kept for a
+ * component whose place nobody chose.
+ */
+export const zAppearanceIn = z.object({
+    tone: zTone.nullable(),
+    width: z.number().gt(0).lte(20000),
+    height: z.number().gt(0).lte(20000)
+});
+
+/**
+ * CanvasNodeOut
+ *
+ * How the page would store a component: lay it over the stored layout to preview it.
+ */
+export const zCanvasNodeOut = z.object({
+    position: zPointOut,
+    size: zSizeOut,
+    collapsed: z.boolean().optional().default(false),
+    pinned: z.boolean().optional().default(false),
+    tone: zTone.nullish()
+});
+
+/**
  * DrawingConnector
  */
 export const zDrawingConnector = z.object({
@@ -3242,12 +3328,79 @@ export const zDrawingItem = z.object({
 });
 
 /**
+ * CanvasElementsOut
+ */
+export const zCanvasElementsOut = z.object({
+    items: z.array(zDrawingItem),
+    connectors: z.array(zDrawingConnector)
+});
+
+/**
+ * CanvasDraftOut
+ */
+export const zCanvasDraftOut = z.object({
+    id: z.string(),
+    architectureId: z.string(),
+    viewId: z.string(),
+    status: z.enum([
+        'draft',
+        'applied',
+        'reverted',
+        'discarded'
+    ]),
+    stale: z.boolean(),
+    nodes: z.record(z.string(), zCanvasNodeOut),
+    hidden: z.array(z.string()).nullable(),
+    drawing: zCanvasElementsOut.nullable(),
+    icons: z.record(z.string(), z.string().nullable()),
+    changes: zCanvasChangesOut,
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime()
+});
+
+/**
  * DrawingOut
  */
 export const zDrawingOut = z.object({
     revision: z.int(),
     items: z.array(zDrawingItem),
     connectors: z.array(zDrawingConnector)
+});
+
+/**
+ * NodeLayout
+ *
+ * Position is relative to the parent container, so moving a VPC moves its children.
+ */
+export const zNodeLayout = z.object({
+    position: zPoint,
+    size: zSize,
+    relativeTo: z.string().optional().default('parent'),
+    color: zColors.nullish(),
+    tone: zTone.nullish(),
+    edges: zEdgePoints.nullish(),
+    spacing: zSpacing.nullish(),
+    collapsed: z.boolean().optional().default(false),
+    pinned: z.boolean().optional().default(false),
+    z: z.int().optional().default(0)
+});
+
+/**
+ * PatchAppearanceIn
+ */
+export const zPatchAppearanceIn = z.object({
+    components: z.record(z.string(), z.unknown())
+});
+
+/**
+ * PreviewNodeIn
+ */
+export const zPreviewNodeIn = z.object({
+    position: zPreviewPointIn,
+    size: zPreviewSizeIn,
+    collapsed: z.boolean().optional().default(false),
+    pinned: z.boolean().optional().default(true),
+    tone: zTone.nullish()
 });
 
 /**
@@ -3299,6 +3452,7 @@ export const zUiOut = z.object({
     absolutePosition: zPointOut.nullish(),
     size: zSizeOut,
     color: zColorOut.nullish(),
+    tone: zTone.nullish(),
     layout: zUiLayoutOut,
     collapsed: z.boolean().optional().default(false),
     pinned: z.boolean().optional().default(false)
@@ -4861,6 +5015,21 @@ export const zPutLayoutV1ArchitecturesArchitectureLayoutPutQuery = z.object({
  */
 export const zPutLayoutV1ArchitecturesArchitectureLayoutPutResponse = zLayoutOut;
 
+export const zPatchAppearanceV1ArchitecturesArchitectureLayoutAppearancePatchBody = zPatchAppearanceIn;
+
+export const zPatchAppearanceV1ArchitecturesArchitectureLayoutAppearancePatchPath = z.object({
+    architecture: z.string().min(1).max(64)
+});
+
+export const zPatchAppearanceV1ArchitecturesArchitectureLayoutAppearancePatchQuery = z.object({
+    view: z.string().max(64).optional().default('default')
+});
+
+/**
+ * Successful Response
+ */
+export const zPatchAppearanceV1ArchitecturesArchitectureLayoutAppearancePatchResponse = zLayoutOut;
+
 export const zPutDrawingV1ArchitecturesArchitectureDrawingPutBody = zPutDrawingIn;
 
 export const zPutDrawingV1ArchitecturesArchitectureDrawingPutPath = z.object({
@@ -5572,6 +5741,10 @@ export const zListDraftsV1ArchitecturesArchitectureLayoutDraftsGetPath = z.objec
     architecture: z.string().min(1).max(64)
 });
 
+export const zListDraftsV1ArchitecturesArchitectureLayoutDraftsGetQuery = z.object({
+    group: z.string().max(64).nullish()
+});
+
 /**
  * Response List Drafts V1 Architectures  Architecture  Layout Drafts Get
  *
@@ -5589,6 +5762,19 @@ export const zCreateDraftV1ArchitecturesArchitectureLayoutDraftsPostPath = z.obj
  * Successful Response
  */
 export const zCreateDraftV1ArchitecturesArchitectureLayoutDraftsPostResponse = zDraftOut;
+
+export const zCreateOptionsV1ArchitecturesArchitectureLayoutDraftsOptionsPostBody = zCreateOptionsIn;
+
+export const zCreateOptionsV1ArchitecturesArchitectureLayoutDraftsOptionsPostPath = z.object({
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Response Create Options V1 Architectures  Architecture  Layout Drafts Options Post
+ *
+ * Successful Response
+ */
+export const zCreateOptionsV1ArchitecturesArchitectureLayoutDraftsOptionsPostResponse = z.array(zDraftOut);
 
 export const zGetDraftV1ArchitecturesArchitectureLayoutDraftsDraftGetPath = z.object({
     draft: z.string(),
@@ -5629,6 +5815,67 @@ export const zDiscardDraftV1ArchitecturesArchitectureLayoutDraftsDraftDiscardPos
  * Successful Response
  */
 export const zDiscardDraftV1ArchitecturesArchitectureLayoutDraftsDraftDiscardPostResponse = zDraftOut;
+
+export const zCreateCanvasDraftV1ArchitecturesArchitectureCanvasDraftsPostBody = zCreateCanvasDraftIn;
+
+export const zCreateCanvasDraftV1ArchitecturesArchitectureCanvasDraftsPostPath = z.object({
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zCreateCanvasDraftV1ArchitecturesArchitectureCanvasDraftsPostResponse = zCanvasDraftOut;
+
+export const zGetCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftGetPath = z.object({
+    draft: z.string(),
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zGetCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftGetResponse = zCanvasDraftOut;
+
+export const zRefreshCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRefreshPostPath = z.object({
+    draft: z.string(),
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zRefreshCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRefreshPostResponse = zCanvasDraftOut;
+
+export const zApplyCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftApplyPostPath = z.object({
+    draft: z.string(),
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zApplyCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftApplyPostResponse = zCanvasDraftOut;
+
+export const zRevertCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRevertPostPath = z.object({
+    draft: z.string(),
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zRevertCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRevertPostResponse = zCanvasDraftOut;
+
+export const zDiscardCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftDiscardPostPath = z.object({
+    draft: z.string(),
+    architecture: z.string().min(1).max(64)
+});
+
+/**
+ * Successful Response
+ */
+export const zDiscardCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftDiscardPostResponse = zCanvasDraftOut;
 
 export const zProjectSyncHealthV1ProjectsProjectSyncHealthGetPath = z.object({
     project: z.string().min(1).max(64)

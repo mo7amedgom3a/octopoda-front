@@ -8,11 +8,12 @@
  */
 import type { Edge, Node } from '@xyflow/react'
 
-import type { DynamicComponentOut, KindOut, ViewOut } from '@/shared/api/sdk'
+import type { DynamicComponentOut, KindOut, Tone, ViewOut } from '@/shared/api/sdk'
 import type { GraphData } from '@/stores/graph'
 
 import { sidesFor } from './collisions'
 import { isFiltered, isTree } from './pages'
+import { type Point, route, titleOf } from './routing'
 
 export interface Rect {
   x: number
@@ -50,6 +51,8 @@ export interface CanvasNodeData extends Record<string, unknown> {
   childCount: number
   /** Tint from the view (containers: VPC blue, subnet green…). */
   color?: { background?: string | null; border?: string | null } | null
+  /** The colour someone gave it on this page. */
+  tone?: Tone | null
   /** Proposal review: what this proposal does to it (green/amber/red ghost). */
   diff?: 'added' | 'changed' | 'removed'
   /** Findings and cost from the latest evidence (FE-08); absent while nothing is scanned. */
@@ -70,6 +73,8 @@ export interface CanvasEdgeData extends Record<string, unknown> {
   step?: number | null
   /** Drawn to a collapsed or owning component because an end is folded away (not editable). */
   folded?: boolean
+  /** The way around cards and titles, from where both ends were when it was worked out. */
+  route?: readonly Point[]
 }
 
 /** A zone band of an organized layout (edge, compute, data…), drawn behind its level's nodes. */
@@ -252,6 +257,7 @@ export function buildFlow({
         pending: i.pending,
         childCount: children.get(i.id) ?? 0,
         color: (i.view?.ui.color as CanvasNodeData['color']) ?? null,
+        tone: i.view?.ui.tone ?? null,
         badges: badges?.get(i.id),
         collapsed: Boolean(i.view?.ui.collapsed) && i.isContainer,
         folded: foldedInside.get(i.id) ?? 0,
@@ -262,8 +268,31 @@ export function buildFlow({
   const edgesInView = new Set(view.connections.map((c) => c.id))
   const edges: CanvasEdge[] = []
   const drawable = (from: string, to: string) => byId.has(from) && byId.has(to)
-  // Each end attaches to the side that faces the other node.
-  const sides = (from: string, to: string) => sidesFor(byId.get(from)!.rect, byId.get(to)!.rect)
+  // A line goes around the cards and titles between its ends (`routing.ts`); one between a container
+  // and something inside it just attaches to the sides that face each other.
+  const isFrame = (i: Item) => i.isContainer && !i.view?.ui.collapsed
+  const cards = items.filter((i) => !isFrame(i))
+  const titles = items.filter(isFrame).map((i) => titleOf(i.rect))
+  const inside = (id: string, container: string) => {
+    for (let p = parentOf.get(id); p; p = parentOf.get(p)) if (p === container) return true
+    return false
+  }
+  const known = new Map<string, Attached>()
+  const attach = (from: string, to: string): Attached => {
+    const key = `${from} ${to}`
+    let found = known.get(key)
+    if (!found) {
+      const [a, b] = [byId.get(from)!.rect, byId.get(to)!.rect]
+      if (from === to || inside(from, to) || inside(to, from)) found = sidesFor(a, b)
+      else {
+        const others = cards.filter((i) => i.id !== from && i.id !== to).map((i) => i.rect)
+        const way = route(a, b, others, titles)
+        found = { source: way.source, target: way.target, route: way.points }
+      }
+      known.set(key, found)
+    }
+    return found
+  }
   for (const c of view.connections) {
     if (display && !c.derived && !display.connections[c.id]) continue
     if (!drawable(c.fromId, c.toId)) continue
@@ -274,7 +303,7 @@ export function buildFlow({
       c.intent,
       false,
       readOnly || c.folded || c.derived,
-      sides(c.fromId, c.toId),
+      attach(c.fromId, c.toId),
     )
     edge.data = { ...edge.data!, folded: c.folded, derived: c.derived, step: c.step }
     edges.push(edge)
@@ -284,7 +313,7 @@ export function buildFlow({
     if (edgesInView.has(e.id) || !drawable(e.fromId, e.toId)) continue
     if (folded.has(e.fromId) || folded.has(e.toId)) continue
     edges.push(
-      edgeOf(e.id, e.fromId, e.toId, e.intent ?? '', true, readOnly, sides(e.fromId, e.toId)),
+      edgeOf(e.id, e.fromId, e.toId, e.intent ?? '', true, readOnly, attach(e.fromId, e.toId)),
     )
   }
 
@@ -361,6 +390,13 @@ export function buildDecor(
 /** A connection the server hasn't confirmed: it still carries the ref the canvas gave it. */
 const isPendingEdge = (id: string) => id.startsWith('edge_')
 
+/** The sides a connection uses, and its way when it was worked out. */
+interface Attached {
+  source: string
+  target: string
+  route?: readonly Point[]
+}
+
 function edgeOf(
   id: string,
   source: string,
@@ -368,19 +404,19 @@ function edgeOf(
   intent: string,
   pending: boolean,
   readOnly?: boolean,
-  sides?: { source: string; target: string },
+  at?: Attached,
 ): CanvasEdge {
   return {
     id,
     source,
     target,
-    sourceHandle: sides?.source,
-    targetHandle: sides?.target,
+    sourceHandle: at?.source,
+    targetHandle: at?.target,
     reconnectable: !readOnly,
     type: 'intent',
     deletable: !readOnly,
     zIndex: 2000,
-    data: { intent, pending },
+    data: { intent, pending, route: at?.route },
   }
 }
 

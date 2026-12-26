@@ -9,6 +9,7 @@ import { KindIcon, formatCents } from '@/components/data'
 import { SEVERITY, type SeverityLevel } from '@/components/status/styles'
 import { cn } from '@/shared/lib/utils'
 
+import { fillOf, strokeOf } from '../drawing/tones'
 import type { CanvasNodeData, NodeBadge } from '../model'
 import { DIFF_FRAME } from './diff-styles'
 import { DiffMark } from './DiffMark'
@@ -45,6 +46,17 @@ function NodeBadges({ badges, dense }: { badges: NodeBadge; dense?: boolean }) {
   )
 }
 
+/** The colour someone gave a component; a selection ring or a proposal's mark stays on top. */
+const toned = ({ tone }: CanvasNodeData, selected: boolean | undefined, container = false) =>
+  tone && tone !== 'none'
+    ? {
+        ...(selected ? {} : { borderColor: strokeOf(tone) }),
+        backgroundColor: container
+          ? `color-mix(in oklab, ${strokeOf(tone)} 6%, transparent)`
+          : fillOf(tone),
+      }
+    : undefined
+
 type CardProps = {
   data: CanvasNodeData
   selected?: boolean
@@ -57,13 +69,15 @@ type CardProps = {
 
 /** A resource: neutral card, thin category bar, catalog icon (README §10). */
 export const ResourceCard = forwardRef<HTMLDivElement, CardProps>(function ResourceCard(
-  { data, selected, name, frameClassName, children, className, ...rest },
+  { data, selected, name, frameClassName, children, className, style, ...rest },
   ref,
 ) {
   return (
     <div
       ref={ref}
       {...rest}
+      style={{ ...style, ...toned(data, selected) }}
+      data-tone={data.tone ?? undefined}
       className={cn(
         'group rounded-node bg-node shadow-1 relative flex h-full w-full items-center gap-2.5 border px-3',
         'transition-[box-shadow,opacity] duration-(--duration-fast)',
@@ -100,7 +114,7 @@ export const ResourceCard = forwardRef<HTMLDivElement, CardProps>(function Resou
 /** VPC, subnet…: a calm frame. Subnets dashed, VPCs solid. */
 export const ContainerFrame = forwardRef<HTMLDivElement, CardProps & { hint?: ReactNode }>(
   function ContainerFrame(
-    { data, selected, name, frameClassName, hint, children, className, ...rest },
+    { data, selected, name, frameClassName, hint, children, className, style, ...rest },
     ref,
   ) {
     const dashed = /subnet/.test(data.kind)
@@ -108,6 +122,8 @@ export const ContainerFrame = forwardRef<HTMLDivElement, CardProps & { hint?: Re
       <div
         ref={ref}
         {...rest}
+        style={{ ...style, ...toned(data, selected, true) }}
+        data-tone={data.tone ?? undefined}
         className={cn(
           'rounded-container bg-container relative h-full w-full border-[1.5px]',
           dashed ? 'border-dashed' : 'border-solid',

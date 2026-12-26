@@ -1,8 +1,14 @@
 import { Send, Square } from 'lucide-react'
-import type { KeyboardEvent, RefObject } from 'react'
+import { type KeyboardEvent, type RefObject, useId, useLayoutEffect, useRef, useState } from 'react'
 
 import { Button } from '@/shared/ui/button'
 import { Textarea } from '@/shared/ui/textarea'
+import { insertMention, type Mention, mentionAt } from '@/shared/lib/mentions'
+
+import { useMentionOptions } from '../hooks/useMentionOptions'
+import { optionId } from '../lib/mention-list'
+import { MentionChip } from './MentionChips'
+import { MentionList } from './MentionList'
 
 const MAX = 8_000
 
@@ -10,10 +16,17 @@ const MAX = 8_000
  * One row, one primary action (README §2.1): Send, which becomes Stop while a run is going.
  * Enter sends, Shift+Enter is a newline; the draft stays editable during a run. While the agent is
  * waiting for an answer, the composer is blocked: the answer goes in the card in the transcript.
+ *
+ * `@` offers what is on the canvas. While its list is open, Enter and Tab pick, Escape closes.
  */
 export function Composer({
+  arcId,
+  page = null,
   value,
   onChange,
+  onMention,
+  selected = [],
+  onLeaveOut,
   onSend,
   onStop,
   running = false,
@@ -25,8 +38,16 @@ export function Composer({
   hint = true,
   inputRef,
 }: {
+  arcId: string
+  /** The canvas page next to the chat; null when no canvas is shown. */
+  page?: string | null
   value: string
   onChange: (value: string) => void
+  /** Remember a picked mention; returns the token that stands for it in the text. */
+  onMention: (mention: Mention) => string
+  /** What is selected on the canvas: it goes with the message. */
+  selected?: Mention[]
+  onLeaveOut?: (id: string) => void
   onSend: () => void
   onStop: () => void
   running?: boolean
@@ -38,7 +59,60 @@ export function Composer({
   hint?: boolean
   inputRef?: RefObject<HTMLTextAreaElement | null>
 }) {
+  const own = useRef<HTMLTextAreaElement>(null)
+  const input = inputRef ?? own
+  const listId = useId()
+  // Where the caret goes once the text with the mention is in the box.
+  const caret = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    if (caret.current === null) return
+    input.current?.focus()
+    input.current?.setSelectionRange(caret.current, caret.current)
+    caret.current = null
+  }, [value, input])
+  const [typing, setTyping] = useState<{ start: number; query: string } | null>(null)
+  const [active, setActive] = useState(0)
+  const groups = useMentionOptions(arcId, page, typing?.query ?? null)
+  const options = groups.flatMap((group) => group.options)
+  const open = typing !== null && options.length > 0
+  const current = Math.min(active, options.length - 1)
+
+  function track(el: HTMLTextAreaElement) {
+    const next = el.selectionStart === el.selectionEnd ? mentionAt(el.value, el.selectionEnd) : null
+    if (next?.start === typing?.start && next?.query === typing?.query) return
+    setTyping(next)
+    setActive(0)
+  }
+
+  function pick(mention: Mention) {
+    if (!typing) return
+    const end = typing.start + 1 + typing.query.length
+    const next = insertMention(value, typing.start, end, onMention(mention))
+    setTyping(null)
+    onChange(next.text)
+    caret.current = next.caret
+  }
+
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (open && !e.nativeEvent.isComposing) {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
+      if (step) {
+        e.preventDefault()
+        setActive((current + step + options.length) % options.length)
+        return
+      }
+      if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
+        e.preventDefault()
+        pick(options[current]!)
+        return
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        setTyping(null)
+        return
+      }
+    }
     if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
     e.preventDefault()
     if (!running && !waiting && !disabled && value.trim()) onSend()
@@ -59,9 +133,37 @@ export function Composer({
           )}
         </div>
       )}
-      <div className="border-border focus-within:border-ring focus-within:ring-ring/40 flex items-end gap-1.5 rounded-lg border px-1.5 py-1.5 focus-within:ring-[3px]">
+      {selected.length > 0 && (
+        <div
+          className="mb-1.5 flex flex-wrap gap-1"
+          role="group"
+          aria-label="Selected on the canvas"
+          data-testid="mention-selection"
+        >
+          {selected.map((mention) => (
+            <MentionChip
+              key={`${mention.type}:${mention.id}`}
+              mention={mention}
+              onRemove={onLeaveOut && (() => onLeaveOut(mention.id))}
+            />
+          ))}
+        </div>
+      )}
+      <div className="border-border focus-within:border-ring focus-within:ring-ring/40 relative flex items-end gap-1.5 rounded-lg border px-1.5 py-1.5 focus-within:ring-[3px]">
+        {open && (
+          <MentionList
+            id={listId}
+            groups={groups}
+            active={current}
+            onPick={pick}
+            onHover={setActive}
+          />
+        )}
         <Textarea
-          ref={inputRef}
+          ref={input}
+          aria-autocomplete="list"
+          aria-controls={open ? listId : undefined}
+          aria-activedescendant={open ? optionId(listId, current) : undefined}
           aria-label="Message the agent"
           placeholder={
             waiting
@@ -69,7 +171,12 @@ export function Composer({
               : 'Ask the agent to change or explain this architecture…'
           }
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            onChange(e.target.value)
+            track(e.target)
+          }}
+          onSelect={(e) => track(e.currentTarget)}
+          onBlur={() => setTyping(null)}
           onKeyDown={onKeyDown}
           maxLength={MAX}
           rows={1}
@@ -103,7 +210,7 @@ export function Composer({
         <p className="text-2xs text-ink-4 mt-1 px-1">
           {waiting
             ? 'The agent is waiting for your answer above.'
-            : 'Enter to send · Shift+Enter for a new line'}
+            : 'Enter to send · Shift+Enter for a new line · @ to mention'}
         </p>
       )}
     </div>

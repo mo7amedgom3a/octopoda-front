@@ -47,7 +47,8 @@ import {
 } from '@/canvas/drawing/document'
 import { DrawingLines } from '@/canvas/drawing/DrawingLines'
 import { addLine, endOn, joinsComponents, newLine } from '@/canvas/drawing/lines'
-import { lastDrawingEdit, useDrawing, useOpenDrawing } from '@/canvas/drawing/store'
+import { previewDrawing } from '@/canvas/drawing/preview'
+import { drawingKey, lastDrawingEdit, useDrawing, useOpenDrawing } from '@/canvas/drawing/store'
 import { useDrawingLayer } from '@/canvas/drawing/use-drawing-layer'
 import { edgeTypes } from '@/canvas/edges'
 import { computeAutoLayout } from '@/canvas/layout/elk'
@@ -66,6 +67,7 @@ import { nodeTypes } from '@/canvas/nodes'
 import { clampToParent, reconnectEnds, resolveDrop } from '@/canvas/placement'
 import { canConnect, canPlace, type Catalog, type Verdict } from '@/canvas/rules'
 import { EMPTY_PAGE, insideOf, isTree, MAIN_PAGE } from '@/canvas/pages'
+import { mentionOf } from '@/canvas/mentions'
 import { useCanvasUi } from '@/canvas/ui-store'
 import { EmptyState, ErrorState, errorMessage } from '@/components/feedback'
 import {
@@ -75,9 +77,11 @@ import {
   undo,
   type ActionIssue,
 } from '@/services/changeset.service'
+import { flushDrawing } from '@/services/layout.service'
 import { keys } from '@/shared/api/keys'
 import { usePermission } from '@/shared/auth/permissions'
-import type { PageOut } from '@/shared/api/sdk'
+import { mentionInChat } from '@/shared/lib/agent-commands'
+import type { PageOut, Tone } from '@/shared/api/sdk'
 import { exportCanvasImage } from '@/shared/lib/export-image'
 import { askAgent } from '@/shared/lib/agent-commands'
 import { listenCanvasCommands, queueCanvasCommand } from '@/shared/lib/canvas-commands'
@@ -95,10 +99,23 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 import { type UiAction, useDisplayGraph, useGraphStore } from '@/stores/graph'
 
 import {
+  applyCanvasDraft,
+  clearDrawings,
+  canvasDraftQuery,
+  canvasDraftViewQuery,
+  changesLooks,
+  colourComponents,
+  discardCanvasDraft,
+  refreshCanvasDraft,
+  revertCanvasDraft,
+} from '../api/canvas-drafts'
+import {
   applyDraft,
   discardDraft,
   draftQuery,
   draftViewQuery,
+  compareLayouts,
+  draftOptionsQuery,
   organizeNow,
   revertDraft,
 } from '../api/drafts'
@@ -109,6 +126,8 @@ import { PageContentMenu } from './PageContentMenu'
 import { PageTabs } from './PageTabs'
 import { DECORATION_MIME } from './Decorations'
 import { DrawingToolbar } from './DrawingToolbar'
+import { CanvasDraftBanner } from './CanvasDraftBanner'
+import { CanvasMenu, type CanvasMenuTarget } from './CanvasMenu'
 import { DeleteDialog, type DeleteRequest } from './DeleteDialog'
 import { type IntentRequest, IntentPicker } from './IntentPicker'
 import { DraftBanner, OrganizeMenu } from './OrganizeControls'
@@ -134,7 +153,7 @@ export function ArchitectureCanvas({
   const canEdit = usePermission('edit')
   const arc = useQuery(architectureQuery(arcId))
   // The layout draft being previewed. Kept here: opening one can switch to the page it is for.
-  const [draftId, setDraftId] = useState<string | null>(null)
+  const [draft, setDraft] = useState<PreviewedDraft | null>(null)
   const setLastPage = useCanvasUi((s) => s.setLastPage)
   useEffect(() => {
     if (!preview) setLastPage(arcId, active)
@@ -149,8 +168,8 @@ export function ArchitectureCanvas({
             pageId={active}
             pages={pages}
             onPage={go}
-            draftId={draftId}
-            setDraftId={setDraftId}
+            draft={draft}
+            setDraft={setDraft}
             preview={preview}
           />
         </ReactFlowProvider>
@@ -162,7 +181,7 @@ export function ArchitectureCanvas({
           active={active}
           editable={canEdit && !arc.data?.archivedAt}
           onOpen={(page) => {
-            setDraftId(null)
+            setDraft(null)
             go(page)
           }}
         />
@@ -171,15 +190,21 @@ export function ArchitectureCanvas({
   )
 }
 
+/** The draft on the canvas: an arrangement, or drawings and looks. One at a time. */
+interface PreviewedDraft {
+  kind: 'layout' | 'canvas'
+  id: string
+}
+
 const NO_PAGES: PageOut[] = []
 const DEFAULT_SIZE = { width: 220, height: 76 }
 /** Space around the diagram when the view fits it. React Flow reads a bare number as pixels. */
 const FIT_MARGIN = 32
 const FIT_PADDING = { top: FIT_MARGIN, right: FIT_MARGIN, bottom: FIT_MARGIN, left: FIT_MARGIN }
 /** Fit padding that keeps the diagram below an overlay at the top of the canvas, such as the
- * layout-draft banner. */
+ * banner of a draft. */
 function fitPadding(canvas: HTMLElement | null) {
-  const banner = canvas?.querySelector('[data-testid="layout-draft-banner"]')
+  const banner = canvas?.querySelector('[data-draft-banner]')
   if (!canvas || !banner) return FIT_PADDING
   const below = banner.getBoundingClientRect().bottom - canvas.getBoundingClientRect().top
   return { ...FIT_PADDING, top: Math.max(FIT_MARGIN, Math.ceil(below) + 16) }
@@ -193,16 +218,16 @@ function CanvasInner({
   pageId,
   pages,
   onPage,
-  draftId,
-  setDraftId,
+  draft,
+  setDraft,
   preview,
 }: {
   arcId: string
   pageId: string
   pages: PageOut[]
   onPage: (page: string) => void
-  draftId: string | null
-  setDraftId: (id: string | null) => void
+  draft: PreviewedDraft | null
+  setDraft: (draft: PreviewedDraft | null) => void
   preview?: boolean
 }) {
   const qc = useQueryClient()
@@ -210,19 +235,38 @@ function CanvasInner({
   // An organized layout may hide components; "Show" draws them without changing anything.
   const [reveal, setReveal] = useState(false)
   const stored = useQuery(viewQuery(arcId, pageId, reveal))
+  const draftId = draft?.kind === 'layout' ? draft.id : null
+  const canvasDraftId = draft?.kind === 'canvas' ? draft.id : null
+  const setDraftId = useCallback(
+    (id: string | null) => setDraft(id ? { kind: 'layout', id } : null),
+    [setDraft],
+  )
   // A layout draft being previewed: the canvas shows it (read-only) until it is applied or dropped.
   const draftQ = useQuery({ ...draftQuery(arcId, draftId ?? ''), enabled: Boolean(draftId) })
   const draftView = useQuery({
     ...draftViewQuery(arcId, draftQ.data),
     enabled: Boolean(draftId && draftQ.data),
   })
-  const previewing = Boolean(draftId)
+  const draftOptions = useQuery(draftOptionsQuery(arcId, draftQ.data?.option?.group))
+  // Drawings and looks the agent prepared: the same, with the draft's drawing in place of ours.
+  const canvasDraftQ = useQuery({
+    ...canvasDraftQuery(arcId, canvasDraftId ?? ''),
+    enabled: Boolean(canvasDraftId),
+  })
+  const canvasDraft = canvasDraftId ? canvasDraftQ.data : undefined
+  const canvasDraftView = useQuery(canvasDraftViewQuery(arcId, canvasDraft, stored.data))
+  const previewing = Boolean(draft)
   // A draft is for one page: show it there.
-  const draftPage = draftQ.data?.viewId
+  const draftPage = draftId ? draftQ.data?.viewId : canvasDraft?.viewId
   useEffect(() => {
     if (draftPage && draftPage !== pageId) onPage(draftPage)
   }, [draftPage, pageId, onPage])
-  const view = previewing && draftView.data ? draftView : stored
+  const view =
+    draftId && draftView.data
+      ? draftView
+      : changesLooks(canvasDraft) && canvasDraftView.data
+        ? canvasDraftView
+        : stored
   const catalogQ = useQuery(catalogQuery())
   const arc = useQuery(architectureQuery(arcId))
   const display = useDisplayGraph()
@@ -243,28 +287,37 @@ function CanvasInner({
   const evidence = useEvidenceBadges(arcId)
 
   const catalog: Catalog = useMemo(() => catalogQ.data ?? new Map(), [catalogQ.data])
-  const model = useMemo<FlowModel | null>(
-    () =>
-      view.data
-        ? buildFlow({
-            view: view.data,
-            display,
-            catalog,
-            overrides: ui.overrides,
-            readOnly,
-            badges: evidence,
-          })
-        : null,
-    [view.data, display, catalog, ui.overrides, readOnly, evidence],
-  )
+  const restyled = canvasDraft?.changes.components
+  const model = useMemo<FlowModel | null>(() => {
+    if (!view.data) return null
+    const flow = buildFlow({
+      view: view.data,
+      display,
+      catalog,
+      overrides: ui.overrides,
+      readOnly,
+      badges: evidence,
+    })
+    if (!restyled?.length) return flow
+    const nodes = flow.nodes.map((n) =>
+      restyled.includes(n.id) ? { ...n, data: { ...n.data, diff: 'changed' as const } } : n,
+    )
+    return { ...flow, nodes }
+  }, [view.data, display, catalog, ui.overrides, readOnly, evidence, restyled])
 
   // Icons, text and lines people drew on this page. Never part of the architecture.
+  const storedDrawing = stored.data?.drawing
+  const drawingPreview = useMemo(
+    () => (canvasDraft?.viewId === pageId ? previewDrawing(canvasDraft, storedDrawing) : null),
+    [canvasDraft, pageId, storedDrawing],
+  )
   const draw = useDrawingLayer({
     arcId,
     pageId,
     loaded: stored.data ? (stored.data.drawing ?? null) : undefined,
     components: model?.rects,
     editable: !readOnly && !preview,
+    preview: drawingPreview,
   })
   const history = useOpenDrawing()
   const tool = useDrawing((s) => s.tool)
@@ -384,6 +437,8 @@ function CanvasInner({
     [onNodesChange, select, model, snapTo, selectItems],
   )
 
+  const canAsk = usePermission('agent') && !arc.data?.archivedAt
+  const [menu, setMenu] = useState<CanvasMenuTarget | null>(null)
   const pointer = useRef({ x: 0, y: 0 })
   const [intent, setIntent] = useState<IntentRequest | null>(null)
   const [deleting, setDeleting] = useState<DeleteRequest | null>(null)
@@ -1056,18 +1111,32 @@ function CanvasInner({
       setOrganizing(false)
     }
   }, [arcId, pageId, frame, setDraftId])
+  const compare = useCallback(async () => {
+    setOrganizing(true)
+    try {
+      const options = await compareLayouts(arcId, pageId, frame)
+      setReveal(false)
+      setDraftId((options.find((o) => o.option?.recommended) ?? options[0])?.id ?? null)
+      if (options.length === 1) toast.info('Only one arrangement suits this page.')
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setOrganizing(false)
+    }
+  }, [arcId, pageId, frame, setDraftId])
   const organizeWithAi = useCallback(() => {
     const target = frame === 'none' ? '' : ` so it fits a ${frameLabel(frame)}`
     askAgent({
       arcId,
       agent: 'diagram',
-      text: `Organize the diagram${target}: group it into zones and lay the main flow out left to right.`,
-      context: frame === 'none' ? undefined : { frame },
+      text: `Organize the diagram${target} so it reads at a glance.`,
+      context: { page: pageId, ...(frame === 'none' ? {} : { frame }) },
     })
     toast('The diagram agent is designing a layout', {
       description: 'Preview it from the Agent tab when it is ready.',
     })
-  }, [arcId, frame])
+  }, [arcId, pageId, frame])
+  const hasDrawings = draw.doc.items.length > 0
   const applyLayout = useCallback(async () => {
     if (!draftId) return
     setDraftBusy(true)
@@ -1075,6 +1144,16 @@ function CanvasInner({
       await applyDraft(arcId, draftId)
       const applied = draftId
       setDraftId(null)
+      if (hasDrawings) {
+        // The arrangement is saved; a problem here is no reason to say it was not.
+        const clear = await clearDrawings(arcId, pageId).catch(() => null)
+        if (clear) {
+          setDraft({ kind: 'canvas', id: clear.id })
+          toast.info('Some drawings were in the way', {
+            description: 'The preview moves them clear. Apply it, or discard it to leave them.',
+          })
+        }
+      }
       fit()
       toast.success('Layout applied', {
         action: {
@@ -1092,7 +1171,7 @@ function CanvasInner({
     } finally {
       setDraftBusy(false)
     }
-  }, [arcId, draftId, draftQ, fit, setDraftId])
+  }, [arcId, pageId, hasDrawings, draftId, draftQ, fit, setDraft, setDraftId])
   const discardLayout = useCallback(async () => {
     if (!draftId) return
     setDraftBusy(true)
@@ -1106,8 +1185,70 @@ function CanvasInner({
       setDraftBusy(false)
     }
   }, [arcId, draftId, fit, setDraftId])
+  const drawingId = drawingKey(arcId, pageId)
+  useEffect(() => {
+    if (!canvasDraftId || !canvasDraft) return
+    for (const [key, url] of Object.entries(canvasDraft.icons)) useDrawing.getState().know(key, url)
+  }, [canvasDraftId, canvasDraft])
+  const canvasStep = useCallback(
+    async (step: (arcId: string, draftId: string) => Promise<unknown>, done?: () => void) => {
+      if (!canvasDraftId) return
+      setDraftBusy(true)
+      try {
+        // What was drawn here moments ago is saved first: the server then sees the page moved on.
+        await flushDrawing(drawingId)
+        await step(arcId, canvasDraftId)
+        done?.()
+      } catch (error) {
+        toast.error(errorMessage(error))
+        void canvasDraftQ.refetch()
+      } finally {
+        setDraftBusy(false)
+      }
+    },
+    [arcId, canvasDraftId, drawingId, canvasDraftQ],
+  )
+  const applyCanvas = useCallback(() => {
+    const applied = canvasDraftId
+    if (!applied) return
+    void canvasStep(applyCanvasDraft, () => {
+      setDraft(null)
+      toast.success('Applied to the canvas', {
+        action: {
+          label: 'Revert',
+          onClick: () =>
+            void revertCanvasDraft(arcId, applied).then(
+              () => toast.success('Taken back'),
+              (error: unknown) => toast.error(errorMessage(error)),
+            ),
+        },
+      })
+    })
+  }, [arcId, canvasDraftId, canvasStep, setDraft])
+  const paint = useCallback(
+    async (id: string, tone: Tone | null) => {
+      // The menu acts on the whole selection when it was opened on part of it.
+      const chosen = useGraphStore.getState().selection.ids
+      const sizes = new Map(
+        (chosen.includes(id) ? chosen : [id]).flatMap((c) => {
+          const rect = model?.rects.get(c)
+          return rect ? [[c, rect] as const] : []
+        }),
+      )
+      try {
+        await colourComponents(arcId, pageId, sizes, tone)
+      } catch (error) {
+        toast.error(errorMessage(error))
+      }
+    },
+    [arcId, pageId, model],
+  )
   // Frame the preview once it is drawn.
-  const previewHash = previewing ? draftView.data?.layoutHash : undefined
+  const previewHash = draftId
+    ? draftView.data?.layoutHash
+    : canvasDraft && (!changesLooks(canvasDraft) || canvasDraftView.data)
+      ? `${canvasDraft.id}:${canvasDraft.updatedAt}`
+      : undefined
   useEffect(() => {
     if (previewHash) fit()
   }, [previewHash, fit])
@@ -1175,6 +1316,31 @@ function CanvasInner({
         setDraftId(command.draftId)
         return
       }
+      if (command.type === 'preview-canvas') {
+        setReveal(false)
+        setDraft({ kind: 'canvas', id: command.draftId })
+        void flushDrawing(drawingId).then(() =>
+          qc.invalidateQueries({ queryKey: canvasDraftQuery(arcId, command.draftId).queryKey }),
+        )
+        return
+      }
+      if (command.type === 'open-page') {
+        if (command.page !== pageId) {
+          if (!pages.some((p) => p.id === command.page)) {
+            toast.info('That page is no longer there.')
+            return
+          }
+          if (command.itemId) queueCanvasCommand(command)
+          onPage(command.page)
+        } else if (command.itemId) {
+          const id = command.itemId
+          useGraphStore.getState().select([])
+          useDrawing.getState().select([id])
+          if (rf.getNode(id))
+            void rf.fitView({ nodes: [{ id }], padding: '30%', maxZoom: 1.2, duration: 250 })
+        }
+        return
+      }
       useGraphStore.getState().select([command.componentId])
       // Not on this page: the main diagram has it.
       if (filtered && !model?.rects.has(command.componentId)) {
@@ -1193,7 +1359,22 @@ function CanvasInner({
         50,
       )
     })
-  }, [ready, readOnly, tidy, rf, filtered, model, onPage, setDraftId])
+  }, [
+    ready,
+    readOnly,
+    tidy,
+    rf,
+    filtered,
+    model,
+    onPage,
+    setDraftId,
+    setDraft,
+    pageId,
+    pages,
+    drawingId,
+    qc,
+    arcId,
+  ])
 
   // --- render ---------------------------------------------------------------------------------
 
@@ -1231,7 +1412,8 @@ function CanvasInner({
               onFrame={setFrame}
               onTidy={() => void tidy()}
               onOrganize={() => void organize()}
-              onOrganizeWithAi={filtered ? undefined : organizeWithAi}
+              onCompare={() => void compare()}
+              onOrganizeWithAi={organizeWithAi}
               busy={tidying || organizing}
               disabled={tidying || organizing || previewing || model.nodes.length === 0}
             />
@@ -1301,7 +1483,7 @@ function CanvasInner({
             )}
             {previewing ? (
               <Badge variant="secondary">
-                <Eye /> Previewing a layout draft
+                <Eye /> {draftId ? 'Previewing a layout draft' : 'Previewing the canvas'}
               </Badge>
             ) : readOnly ? (
               <Badge variant="secondary">
@@ -1337,18 +1519,34 @@ function CanvasInner({
           onPointerMove={(e) => (pointer.current = { x: e.clientX, y: e.clientY })}
           data-testid="canvas"
         >
-          {previewing && draftQ.data && (
+          {canvasDraft && (
+            <CanvasDraftBanner
+              draft={canvasDraft}
+              busy={draftBusy || canvasDraftView.isFetching}
+              editable={editable}
+              onApply={applyCanvas}
+              onDiscard={() => void canvasStep(discardCanvasDraft, () => setDraft(null))}
+              onRefresh={() => void canvasStep(refreshCanvasDraft)}
+              onClose={() => setDraft(null)}
+            />
+          )}
+          {draftId && draftQ.data && (
             <DraftBanner
               draft={draftQ.data}
+              options={draftOptions.data}
+              onPick={setDraftId}
               busy={draftBusy || draftView.isFetching}
               onApply={() => void applyLayout()}
               onDiscard={() => void discardLayout()}
               onClose={() => setDraftId(null)}
             />
           )}
-          {previewing && draftQ.error && (
+          {previewing && (draftQ.error ?? canvasDraftQ.error) && (
             <div className="absolute inset-x-3 top-3 z-30">
-              <ErrorState error={draftQ.error} onRetry={() => setDraftId(null)} />
+              <ErrorState
+                error={draftQ.error ?? canvasDraftQ.error}
+                onRetry={() => setDraft(null)}
+              />
             </div>
           )}
           <ReactFlow<CanvasNode, CanvasEdge>
@@ -1360,6 +1558,13 @@ function CanvasInner({
             onNodesChange={handleNodesChange}
             onEdgesChange={handleEdgesChange}
             onPaneClick={() => useDrawing.getState().select([])}
+            onNodeContextMenu={(e, node) => {
+              // Zones and the board are not things to talk about; previews have nothing to act on.
+              if (previewing || preview || !mentionOf(arcId, pageId, node.id)) return
+              if (!canAsk && (!editable || isDrawing(node.id))) return
+              e.preventDefault()
+              setMenu({ id: node.id, x: e.clientX, y: e.clientY })
+            }}
             onNodeDragStart={onNodeDragStart}
             onNodeDrag={onNodeDrag}
             onNodeDragStop={onNodeDragStop}
@@ -1391,8 +1596,31 @@ function CanvasInner({
               color="var(--canvas-dot)"
             />
             <Controls showInteractive={false} position="bottom-right" />
-            <DrawingLines doc={draw.doc} editable={draw.canDraw} guides={draw.guides} />
+            <DrawingLines
+              doc={draw.doc}
+              editable={draw.canDraw}
+              guides={draw.guides}
+              diff={draw.diff}
+            />
           </ReactFlow>
+          <CanvasMenu
+            target={menu}
+            tone={menu && model.nodes.find((n) => n.id === menu.id)?.data.tone}
+            onClose={() => setMenu(null)}
+            onMention={
+              canAsk
+                ? (id) => {
+                    const mention = mentionOf(arcId, pageId, id)
+                    if (mention) mentionInChat(arcId, mention)
+                  }
+                : undefined
+            }
+            onTone={
+              editable && menu && !isDrawing(menu.id)
+                ? (id, tone) => void paint(id, tone)
+                : undefined
+            }
+          />
           <PageLegend edges={model.edges} drawn={draw.doc.connectors.length > 0} />
           {draw.canDraw && <DrawingToolbar leaves={leaves} onPromote={promote} />}
           {model.nodes.length === 0 && nothingDrawn && (

@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useState } from 'react'
 
 import { EmptyState } from '@/components/feedback'
 import { ComponentRecord } from '@/features/component-record'
-import { onAgentAsk } from '@/shared/lib/agent-commands'
+import { onAgentAsk, onMention } from '@/shared/lib/agent-commands'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 import { useDisplayGraph, useGraphStore } from '@/stores/graph'
 
@@ -39,6 +39,13 @@ export function StudioPanel({
     () =>
       onAgentAsk((ask) => {
         if (ask.arcId === arcId && agent) setTab('agent')
+      }),
+    [arcId, agent],
+  )
+  useEffect(
+    () =>
+      onMention((id) => {
+        if (id === arcId && agent) setTab('agent')
       }),
     [arcId, agent],
   )

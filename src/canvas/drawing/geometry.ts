@@ -6,9 +6,11 @@ import {
   type ConnectorEnd,
   type DrawingConnector,
   type DrawnEnd,
+  connectorEnds,
   isDrawing,
   sidePoint,
 } from './document'
+import { route } from '../routing'
 
 type Point = { x: number; y: number }
 
@@ -41,7 +43,7 @@ const mid = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y)
 const horizontal = (side: Side) => side === 'left' || side === 'right'
 
 /** Halfway along a run of straight pieces. */
-function halfway(points: Point[]): Point {
+export function halfway(points: Point[]): Point {
   const length = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
   let left = points.slice(1).reduce((sum, p, i) => sum + length(points[i]!, p), 0) / 2
   for (let i = 1; i < points.length; i++) {
@@ -56,7 +58,7 @@ function halfway(points: Point[]): Point {
 }
 
 /** Straight pieces with rounded corners. */
-function rounded(points: Point[]): string {
+export function rounded(points: Point[]): string {
   let d = `M ${points[0]!.x} ${points[0]!.y}`
   for (let i = 1; i < points.length - 1; i++) {
     const [a, b, c] = [points[i - 1]!, points[i]!, points[i + 1]!]
@@ -90,10 +92,62 @@ function elbows(source: DrawnEnd, bends: readonly Point[], target: DrawnEnd): Po
   return out
 }
 
+/** What a line keeps off: cards and drawn items by id, and the titles of containers. */
+export interface Blocks {
+  cards: readonly { id: string; rect: Rect }[]
+  titles: readonly Rect[]
+}
+
+export interface Laid {
+  source: DrawnEnd
+  target: DrawnEnd
+  /** Every point of the way, when it was worked out. */
+  way?: Point[]
+}
+
+const within = (a: Rect, b: Rect) =>
+  a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height
+
+/**
+ * Where a line runs now. An elbow line nobody bent, between two things, goes around what is between
+ * them as a connection does; a side or a bend a person chose is kept.
+ */
+export function layLine(
+  line: DrawingConnector,
+  rects: ReadonlyMap<string, Rect>,
+  { cards, titles }: Blocks,
+): Laid {
+  const ends = connectorEnds(line, rects)
+  const [a, b] = [
+    line.source.item ?? line.source.component,
+    line.target.item ?? line.target.component,
+  ]
+  const [from, to] = [rects.get(a ?? ''), rects.get(b ?? '')]
+  const chosen = line.source.side || line.target.side || line.waypoints?.length
+  if (chosen || (line.routing ?? 'elbow') !== 'elbow' || !from || !to || a === b) return ends
+  if (within(from, to) || within(to, from)) return ends
+  const between = cards.filter(
+    ({ id, rect }) =>
+      id !== a && id !== b && ![from, to].some((end) => within(rect, end) || within(end, rect)),
+  )
+  const found = route(
+    from,
+    to,
+    between.map((c) => c.rect),
+    titles,
+  )
+  return {
+    source: { ...sidePoint(from, found.source), side: found.source },
+    target: { ...sidePoint(to, found.target), side: found.target },
+    way: found.points.map(([x, y]) => ({ x, y })),
+  }
+}
+
 export function linePath(
   line: Pick<DrawingConnector, 'routing' | 'waypoints'>,
   source: DrawnEnd,
   target: DrawnEnd,
+  way?: Point[],
 ): LinePath {
   const bends = line.waypoints ?? []
   const routing = line.routing ?? 'elbow'
@@ -107,6 +161,7 @@ export function linePath(
     }
   }
   const facing = { startAngle: into(source.side), endAngle: into(target.side) }
+  if (way && way.length > 1) return { d: rounded(way), label: halfway(way), ...facing }
   if (bends.length === 0) {
     const ends = {
       sourceX: source.x,

@@ -288,6 +288,42 @@ export type AgentCatalogOut = {
 };
 
 /**
+ * AgentMentionOut
+ *
+ * Something the person pointed at, as it was named when they sent the message.
+ */
+export type AgentMentionOut = {
+    /**
+     * Type
+     */
+    type: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Kind
+     */
+    kind?: string | null;
+    /**
+     * Page
+     */
+    page?: string | null;
+    /**
+     * Icon
+     */
+    icon?: string | null;
+    /**
+     * Iconurl
+     */
+    iconUrl?: string | null;
+};
+
+/**
  * AgentMessageAcceptedOut
  */
 export type AgentMessageAcceptedOut = {
@@ -340,6 +376,10 @@ export type AgentMessageOut = {
     sources?: Array<{
         [key: string]: unknown;
     }>;
+    /**
+     * Mentions
+     */
+    mentions?: Array<AgentMentionOut>;
     /**
      * Interrupt
      */
@@ -471,7 +511,7 @@ export type AgentSendMessageIn = {
     /**
      * Context
      *
-     * e.g. {proposalId} for the reviewer
+     * {page, mentions: [{type: component | item | icon | page, id}]} for what the person points at on the canvas; {proposalId} for the reviewer; {frame} for the canvas designer
      */
     context?: {
         [key: string]: unknown;
@@ -711,6 +751,24 @@ export type AgentToolSpecOut = {
  * Align
  */
 export type Align = 'left' | 'center' | 'right';
+
+/**
+ * AppearanceIn
+ *
+ * A component's colour on this page (`null` takes it away), and its size as drawn now: kept for a
+ * component whose place nobody chose.
+ */
+export type AppearanceIn = {
+    tone: Tone | null;
+    /**
+     * Width
+     */
+    width: number;
+    /**
+     * Height
+     */
+    height: number;
+};
 
 /**
  * ApplyResultOut
@@ -1337,6 +1395,115 @@ export type BreakdownOut = {
      * Architectures
      */
     architectures: number;
+};
+
+/**
+ * CanvasChangesOut
+ *
+ * Ids of drawn elements, and of the components that look different.
+ */
+export type CanvasChangesOut = {
+    /**
+     * Added
+     */
+    added: Array<string>;
+    /**
+     * Changed
+     */
+    changed: Array<string>;
+    /**
+     * Removed
+     */
+    removed: Array<string>;
+    /**
+     * Components
+     */
+    components: Array<string>;
+};
+
+/**
+ * CanvasDraftOut
+ */
+export type CanvasDraftOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Architectureid
+     */
+    architectureId: string;
+    /**
+     * Viewid
+     */
+    viewId: string;
+    /**
+     * Status
+     */
+    status: 'draft' | 'applied' | 'reverted' | 'discarded';
+    /**
+     * Stale
+     */
+    stale: boolean;
+    /**
+     * Nodes
+     */
+    nodes: {
+        [key: string]: CanvasNodeOut;
+    };
+    /**
+     * Hidden
+     */
+    hidden: Array<string> | null;
+    drawing: CanvasElementsOut | null;
+    /**
+     * Icons
+     */
+    icons: {
+        [key: string]: string | null;
+    };
+    changes: CanvasChangesOut;
+    /**
+     * Createdat
+     */
+    createdAt: string;
+    /**
+     * Updatedat
+     */
+    updatedAt: string;
+};
+
+/**
+ * CanvasElementsOut
+ */
+export type CanvasElementsOut = {
+    /**
+     * Items
+     */
+    items: Array<DrawingItem>;
+    /**
+     * Connectors
+     */
+    connectors: Array<DrawingConnector>;
+};
+
+/**
+ * CanvasNodeOut
+ *
+ * How the page would store a component: lay it over the stored layout to preview it.
+ */
+export type CanvasNodeOut = {
+    position: PointOut;
+    size: SizeOut;
+    /**
+     * Collapsed
+     */
+    collapsed?: boolean;
+    /**
+     * Pinned
+     */
+    pinned?: boolean;
+    tone?: Tone | null;
 };
 
 /**
@@ -2495,6 +2662,25 @@ export type CreateArchitectureIn = {
 };
 
 /**
+ * CreateCanvasDraftIn
+ *
+ * What to draw and how components should look, as operations (``application/canvas_ops.py``):
+ * ``add``, ``line``, ``update``, ``remove`` and ``look``. They say what goes where, not coordinates.
+ */
+export type CreateCanvasDraftIn = {
+    /**
+     * Ops
+     */
+    ops: Array<{
+        [key: string]: unknown;
+    }>;
+    /**
+     * Viewid
+     */
+    viewId?: string;
+};
+
+/**
  * CreateDraftIn
  *
  * Plan an arrangement. An empty intent is the default "Organize" (no model involved).
@@ -2505,6 +2691,25 @@ export type CreateDraftIn = {
      * Viewid
      */
     viewId?: string;
+};
+
+/**
+ * CreateOptionsIn
+ *
+ * Plan the arrangements that suit the page, to compare them. The intent is shared by all.
+ */
+export type CreateOptionsIn = {
+    intent?: DiagramIntentIn;
+    /**
+     * Viewid
+     */
+    viewId?: string;
+    /**
+     * Prefer
+     *
+     * Recommend this one when it suits the page
+     */
+    prefer?: 'zones' | 'flow' | 'availability_zones' | 'tree_right' | 'tree_down' | 'designed' | null;
 };
 
 /**
@@ -2858,6 +3063,10 @@ export type DiagnosticOut = {
  */
 export type DiagramIntentIn = {
     /**
+     * Arrangement
+     */
+    arrangement?: 'auto' | 'zones' | 'flow' | 'availability_zones';
+    /**
      * Direction
      */
     direction?: 'LR' | 'TB';
@@ -2962,6 +3171,7 @@ export type DraftOut = {
     intent: DiagramIntentIn;
     plan: PlanOut;
     diff: LayoutDiffOut;
+    option: LayoutOptionOut | null;
     /**
      * Createdat
      */
@@ -2989,6 +3199,7 @@ export type DraftSummaryOut = {
      */
     status: 'draft' | 'applied' | 'reverted' | 'discarded';
     metrics: MetricsOut;
+    option: LayoutOptionOut | null;
     /**
      * Createdat
      */
@@ -4845,6 +5056,38 @@ export type LayoutDiffOut = {
 };
 
 /**
+ * LayoutOptionOut
+ *
+ * The draft is one of the arrangements that were compared. ``score``: 0-100, higher reads better.
+ */
+export type LayoutOptionOut = {
+    /**
+     * Group
+     */
+    group: string;
+    /**
+     * Strategy
+     */
+    strategy: 'zones' | 'flow' | 'availability_zones' | 'tree_right' | 'tree_down' | 'designed';
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Score
+     */
+    score: number;
+    /**
+     * Reason
+     */
+    reason: string;
+    /**
+     * Recommended
+     */
+    recommended: boolean;
+};
+
+/**
  * LayoutOut
  */
 export type LayoutOut = {
@@ -5284,6 +5527,10 @@ export type MetricsOut = {
      * Fitsframe
      */
     fitsFrame: boolean | null;
+    /**
+     * Covered
+     */
+    covered?: number;
 };
 
 /**
@@ -5317,6 +5564,7 @@ export type NodeLayout = {
      */
     relativeTo?: string;
     color?: Colors | null;
+    tone?: Tone | null;
     edges?: EdgePoints | null;
     spacing?: Spacing | null;
     /**
@@ -5806,6 +6054,18 @@ export type ParseOut = {
 };
 
 /**
+ * PatchAppearanceIn
+ */
+export type PatchAppearanceIn = {
+    /**
+     * Components
+     */
+    components: {
+        [key: string]: unknown | AppearanceIn;
+    };
+};
+
+/**
  * PlaceIn
  */
 export type PlaceIn = {
@@ -6006,6 +6266,11 @@ export type PreviewNodeIn = {
      * Collapsed
      */
     collapsed?: boolean;
+    /**
+     * Pinned
+     */
+    pinned?: boolean;
+    tone?: Tone | null;
 };
 
 /**
@@ -8419,6 +8684,7 @@ export type UiOut = {
     absolutePosition?: PointOut | null;
     size: SizeOut;
     color?: ColorOut | null;
+    tone?: Tone | null;
     layout: UiLayoutOut;
     /**
      * Collapsed
@@ -10979,6 +11245,45 @@ export type PutLayoutV1ArchitecturesArchitectureLayoutPutResponses = {
 
 export type PutLayoutV1ArchitecturesArchitectureLayoutPutResponse = PutLayoutV1ArchitecturesArchitectureLayoutPutResponses[keyof PutLayoutV1ArchitecturesArchitectureLayoutPutResponses];
 
+export type PatchAppearanceV1ArchitecturesArchitectureLayoutAppearancePatchData = {
+    body: PatchAppearanceIn;
+    path: {
+        /**
+         * Architecture
+         *
+         * Architecture public id (arc_…)
+         */
+        architecture: string;
+    };
+    query?: {
+        /**
+         * View
+         *
+         * Named view (default: 'default')
+         */
+        view?: string;
+    };
+    url: '/v1/architectures/{architecture}/layout/appearance';
+};
+
+export type PatchAppearanceV1ArchitecturesArchitectureLayoutAppearancePatchErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PatchAppearanceV1ArchitecturesArchitectureLayoutAppearancePatchError = PatchAppearanceV1ArchitecturesArchitectureLayoutAppearancePatchErrors[keyof PatchAppearanceV1ArchitecturesArchitectureLayoutAppearancePatchErrors];
+
+export type PatchAppearanceV1ArchitecturesArchitectureLayoutAppearancePatchResponses = {
+    /**
+     * Successful Response
+     */
+    200: LayoutOut;
+};
+
+export type PatchAppearanceV1ArchitecturesArchitectureLayoutAppearancePatchResponse = PatchAppearanceV1ArchitecturesArchitectureLayoutAppearancePatchResponses[keyof PatchAppearanceV1ArchitecturesArchitectureLayoutAppearancePatchResponses];
+
 export type PutDrawingV1ArchitecturesArchitectureDrawingPutData = {
     body: PutDrawingIn;
     path: {
@@ -13198,7 +13503,14 @@ export type ListDraftsV1ArchitecturesArchitectureLayoutDraftsGetData = {
          */
         architecture: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Group
+         *
+         * Only the options compared together, best first
+         */
+        group?: string | null;
+    };
     url: '/v1/architectures/{architecture}/layout-drafts';
 };
 
@@ -13253,6 +13565,40 @@ export type CreateDraftV1ArchitecturesArchitectureLayoutDraftsPostResponses = {
 };
 
 export type CreateDraftV1ArchitecturesArchitectureLayoutDraftsPostResponse = CreateDraftV1ArchitecturesArchitectureLayoutDraftsPostResponses[keyof CreateDraftV1ArchitecturesArchitectureLayoutDraftsPostResponses];
+
+export type CreateOptionsV1ArchitecturesArchitectureLayoutDraftsOptionsPostData = {
+    body: CreateOptionsIn;
+    path: {
+        /**
+         * Architecture
+         *
+         * Architecture public id (arc_…)
+         */
+        architecture: string;
+    };
+    query?: never;
+    url: '/v1/architectures/{architecture}/layout-drafts/options';
+};
+
+export type CreateOptionsV1ArchitecturesArchitectureLayoutDraftsOptionsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateOptionsV1ArchitecturesArchitectureLayoutDraftsOptionsPostError = CreateOptionsV1ArchitecturesArchitectureLayoutDraftsOptionsPostErrors[keyof CreateOptionsV1ArchitecturesArchitectureLayoutDraftsOptionsPostErrors];
+
+export type CreateOptionsV1ArchitecturesArchitectureLayoutDraftsOptionsPostResponses = {
+    /**
+     * Response Create Options V1 Architectures  Architecture  Layout Drafts Options Post
+     *
+     * Successful Response
+     */
+    201: Array<DraftOut>;
+};
+
+export type CreateOptionsV1ArchitecturesArchitectureLayoutDraftsOptionsPostResponse = CreateOptionsV1ArchitecturesArchitectureLayoutDraftsOptionsPostResponses[keyof CreateOptionsV1ArchitecturesArchitectureLayoutDraftsOptionsPostResponses];
 
 export type GetDraftV1ArchitecturesArchitectureLayoutDraftsDraftGetData = {
     body?: never;
@@ -13397,6 +13743,218 @@ export type DiscardDraftV1ArchitecturesArchitectureLayoutDraftsDraftDiscardPostR
 };
 
 export type DiscardDraftV1ArchitecturesArchitectureLayoutDraftsDraftDiscardPostResponse = DiscardDraftV1ArchitecturesArchitectureLayoutDraftsDraftDiscardPostResponses[keyof DiscardDraftV1ArchitecturesArchitectureLayoutDraftsDraftDiscardPostResponses];
+
+export type CreateCanvasDraftV1ArchitecturesArchitectureCanvasDraftsPostData = {
+    body: CreateCanvasDraftIn;
+    path: {
+        /**
+         * Architecture
+         *
+         * Architecture public id (arc_…)
+         */
+        architecture: string;
+    };
+    query?: never;
+    url: '/v1/architectures/{architecture}/canvas-drafts';
+};
+
+export type CreateCanvasDraftV1ArchitecturesArchitectureCanvasDraftsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateCanvasDraftV1ArchitecturesArchitectureCanvasDraftsPostError = CreateCanvasDraftV1ArchitecturesArchitectureCanvasDraftsPostErrors[keyof CreateCanvasDraftV1ArchitecturesArchitectureCanvasDraftsPostErrors];
+
+export type CreateCanvasDraftV1ArchitecturesArchitectureCanvasDraftsPostResponses = {
+    /**
+     * Successful Response
+     */
+    201: CanvasDraftOut;
+};
+
+export type CreateCanvasDraftV1ArchitecturesArchitectureCanvasDraftsPostResponse = CreateCanvasDraftV1ArchitecturesArchitectureCanvasDraftsPostResponses[keyof CreateCanvasDraftV1ArchitecturesArchitectureCanvasDraftsPostResponses];
+
+export type GetCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftGetData = {
+    body?: never;
+    path: {
+        /**
+         * Draft
+         */
+        draft: string;
+        /**
+         * Architecture
+         *
+         * Architecture public id (arc_…)
+         */
+        architecture: string;
+    };
+    query?: never;
+    url: '/v1/architectures/{architecture}/canvas-drafts/{draft}';
+};
+
+export type GetCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftGetError = GetCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftGetErrors[keyof GetCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftGetErrors];
+
+export type GetCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: CanvasDraftOut;
+};
+
+export type GetCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftGetResponse = GetCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftGetResponses[keyof GetCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftGetResponses];
+
+export type RefreshCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRefreshPostData = {
+    body?: never;
+    path: {
+        /**
+         * Draft
+         */
+        draft: string;
+        /**
+         * Architecture
+         *
+         * Architecture public id (arc_…)
+         */
+        architecture: string;
+    };
+    query?: never;
+    url: '/v1/architectures/{architecture}/canvas-drafts/{draft}/refresh';
+};
+
+export type RefreshCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRefreshPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RefreshCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRefreshPostError = RefreshCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRefreshPostErrors[keyof RefreshCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRefreshPostErrors];
+
+export type RefreshCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRefreshPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: CanvasDraftOut;
+};
+
+export type RefreshCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRefreshPostResponse = RefreshCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRefreshPostResponses[keyof RefreshCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRefreshPostResponses];
+
+export type ApplyCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftApplyPostData = {
+    body?: never;
+    path: {
+        /**
+         * Draft
+         */
+        draft: string;
+        /**
+         * Architecture
+         *
+         * Architecture public id (arc_…)
+         */
+        architecture: string;
+    };
+    query?: never;
+    url: '/v1/architectures/{architecture}/canvas-drafts/{draft}/apply';
+};
+
+export type ApplyCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftApplyPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ApplyCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftApplyPostError = ApplyCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftApplyPostErrors[keyof ApplyCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftApplyPostErrors];
+
+export type ApplyCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftApplyPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: CanvasDraftOut;
+};
+
+export type ApplyCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftApplyPostResponse = ApplyCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftApplyPostResponses[keyof ApplyCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftApplyPostResponses];
+
+export type RevertCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRevertPostData = {
+    body?: never;
+    path: {
+        /**
+         * Draft
+         */
+        draft: string;
+        /**
+         * Architecture
+         *
+         * Architecture public id (arc_…)
+         */
+        architecture: string;
+    };
+    query?: never;
+    url: '/v1/architectures/{architecture}/canvas-drafts/{draft}/revert';
+};
+
+export type RevertCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRevertPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RevertCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRevertPostError = RevertCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRevertPostErrors[keyof RevertCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRevertPostErrors];
+
+export type RevertCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRevertPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: CanvasDraftOut;
+};
+
+export type RevertCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRevertPostResponse = RevertCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRevertPostResponses[keyof RevertCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftRevertPostResponses];
+
+export type DiscardCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftDiscardPostData = {
+    body?: never;
+    path: {
+        /**
+         * Draft
+         */
+        draft: string;
+        /**
+         * Architecture
+         *
+         * Architecture public id (arc_…)
+         */
+        architecture: string;
+    };
+    query?: never;
+    url: '/v1/architectures/{architecture}/canvas-drafts/{draft}/discard';
+};
+
+export type DiscardCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftDiscardPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DiscardCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftDiscardPostError = DiscardCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftDiscardPostErrors[keyof DiscardCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftDiscardPostErrors];
+
+export type DiscardCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftDiscardPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: CanvasDraftOut;
+};
+
+export type DiscardCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftDiscardPostResponse = DiscardCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftDiscardPostResponses[keyof DiscardCanvasDraftV1ArchitecturesArchitectureCanvasDraftsDraftDiscardPostResponses];
 
 export type ProjectSyncHealthV1ProjectsProjectSyncHealthGetData = {
     body?: never;

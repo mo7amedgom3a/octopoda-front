@@ -3,6 +3,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { keys } from '@/shared/api/keys'
 import {
   getSessionV1AgentSessionsSessionGet,
+  listAgentSessionsV1ArchitecturesArchitectureAgentSessionsGet,
   listAgentsV1AgentsGet,
   unwrap,
 } from '@/shared/api/sdk'
@@ -13,6 +14,21 @@ export const agentsQuery = () =>
     queryKey: keys.agents(),
     queryFn: () => unwrap(listAgentsV1AgentsGet({ throwOnError: true })),
     staleTime: 5 * 60_000,
+  })
+
+/** The latest chats of an architecture. Read again each time the list opens. */
+export const agentSessionsQuery = (arcId: string) =>
+  queryOptions({
+    queryKey: keys.agentSessions(arcId),
+    queryFn: () =>
+      unwrap(
+        listAgentSessionsV1ArchitecturesArchitectureAgentSessionsGet({
+          path: { architecture: arcId },
+          query: { limit: 30 },
+          throwOnError: true,
+        }),
+      ),
+    staleTime: 0,
   })
 
 /** Transcript (oldest first) and the recent runs with their recorded tool calls. */
